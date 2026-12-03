@@ -17,8 +17,9 @@ import {
 } from '../shapes';
 import { COLUMN_OVERLAP_AREA, inRange, openingRange, wallUsableRange } from './layout';
 import { validateSwings } from './swing';
-import { stairBay } from '../stairs/layout';
-import type { Floor, Issue, Item, Opening, PresetResolver, Vec2 } from '../types';
+import { layoutStair, stairBay } from '../stairs/layout';
+import { stairRise } from './stairs';
+import type { Floor, Id, Issue, Item, Opening, PresetResolver, Vec2 } from '../types';
 
 /**
  * The issues that block editing `o`: `invalid-opening`, `opening-out-of-wall` (see openingRange),
@@ -97,7 +98,32 @@ function insideSomeRoom(floor: Floor, fp: Vec2[]): boolean {
   return false;
 }
 
-export function checkItem(floor: Floor, item: Item, presets: PresetResolver): Issue[] {
+/** Clearance (m) kept between the top of a piece of furniture and the stair above it. */
+const UNDER_STAIR_CLEARANCE = 0.05;
+
+/**
+ * The stair parts a floor item of height `h` at `fp` runs into: steps and landings lower than its
+ * top (plus clearance), so furniture fits under the high part of a stair. Without a known rise (no
+ * floor above) or when the stair does not lay out, its whole bay counts.
+ */
+function stairHits(floor: Floor, fp: Vec2[], h: number, rise: number): Id[] {
+  const out: Id[] = [];
+  for (const s of Object.values(floor.stairs)) {
+    const lay = Number.isFinite(rise) ? layoutStair(s, rise) : null;
+    const hit = lay?.ok
+      ? [...lay.steps, ...lay.landings].some(
+          (piece) =>
+            piece.top < h + UNDER_STAIR_CLEARANCE &&
+            polygonOverlapArea(fp, piece.outline) > GEOM_TOL * GEOM_TOL,
+        )
+      : convexOverlap(fp, stairBay(s));
+    if (hit) out.push(s.id);
+  }
+  return out;
+}
+
+/** `rise`: rise of the floor's stairs to the floor above (NaN when unknown). */
+export function checkItem(floor: Floor, item: Item, presets: PresetResolver, rise = NaN): Issue[] {
   const info = presets(item.preset);
   if (!info) {
     return [
@@ -208,14 +234,12 @@ export function checkItem(floor: Floor, item: Item, presets: PresetResolver): Is
         });
       }
     }
-    for (const s of Object.values(floor.stairs)) {
-      if (convexOverlap(fp, stairBay(s))) {
-        out.push({
-          code: 'hits-stair',
-          ids: [item.id, s.id],
-          message: `Item ${item.id} overlaps stair ${s.id}`,
-        });
-      }
+    for (const id of stairHits(floor, fp, h, rise)) {
+      out.push({
+        code: 'hits-stair',
+        ids: [item.id, id],
+        message: `Item ${item.id} overlaps stair ${id}`,
+      });
     }
   }
   for (const other of Object.values(floor.items)) {
@@ -242,7 +266,9 @@ export function validatePlacements(floor: Floor, presets: PresetResolver, above?
   return [
     ...Object.values(floor.openings).flatMap((o) => checkOpening(floor, o)),
     ...validateSwings(floor, above),
-    ...Object.values(floor.items).flatMap((i) => checkItem(floor, i, presets)),
+    ...Object.values(floor.items).flatMap((i) =>
+      checkItem(floor, i, presets, stairRise(floor, above)),
+    ),
   ];
 }
 
@@ -279,7 +305,10 @@ export const placementValidator: Validator = (
       if (o) out.push(...editIssues(floor, c.before, o));
     } else if (c.kind === 'item') {
       const it = floor.items[c.id];
-      if (it) out.push(...checkItem(floor, it, presets));
+      if (it) {
+        const above = doc.floorAbove(floor.id) as Floor | undefined;
+        out.push(...checkItem(floor, it, presets, stairRise(floor, above)));
+      }
     }
   }
   return out;

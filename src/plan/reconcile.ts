@@ -91,8 +91,13 @@ export function syncEntity(kind: PlanKind, id: Id, dom: PlanDom, ctx: RenderCont
     // Coverings (rugs) go under everything else on the items layer.
     const covering =
       kind === 'item' && ctx.presets?.((entity as { preset: string }).preset)?.layer === 'covering';
-    if (covering) layer.prepend(g);
-    else layer.appendChild(g);
+    if (covering) {
+      // Above the coverings already there (a newer rug lies on an older one), below the rest.
+      g.setAttribute('data-h3x-covering', '');
+      const last = Array.from(layer.querySelectorAll(':scope > [data-h3x-covering]')).pop();
+      if (last && last !== g) last.after(g);
+      else layer.prepend(g);
+    } else layer.appendChild(g);
   }
   updateEntityElement(g, { kind, entity } as KindEntity, ctx);
 }

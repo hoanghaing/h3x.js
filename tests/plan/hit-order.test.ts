@@ -106,3 +106,19 @@ describe('item draw order', () => {
     expect(order.indexOf(rug.createdId)).toBeLessThan(order.indexOf(sofa.createdId));
   });
 });
+
+describe('covering order', () => {
+  it('two rugs: the one drawn on top is the one picked', () => {
+    const { plan, doc } = planOf();
+    const a = addItem({ mount: 'floor', preset: 'rug-01', x: 2, y: 2, rotation: 0 });
+    const b = addItem({ mount: 'floor', preset: 'rug-01', x: 2.5, y: 2, rotation: 0 });
+    doc.execute(a);
+    doc.execute(b);
+    const order = Array.from(plan.svg.querySelectorAll('[data-h3x-kind="item"]')).map((g) =>
+      g.getAttribute('data-h3x-id'),
+    );
+    const top = order.indexOf(a.createdId) > order.indexOf(b.createdId) ? a : b;
+    expect(hit(plan, { x: 2.3, y: 2 })).toEqual({ kind: 'item', id: top.createdId });
+    expect(top).toBe(b); // the newer rug lies on the older one
+  });
+});
