@@ -13,7 +13,7 @@ attributes match the fields of the matching type in `src/core/types.ts`. Read it
 - Numbers are written with at most 4 decimals (`XML_DECIMALS`), trailing zeros dropped, `-0`
   written as `0`. On read, any finite number is accepted.
 - Writers sort child elements by id within each type, in the order node, wall, opening, room,
-  item, column. A `<site>` is written directly after `<meta>`. Characters XML 1.0 forbids are written as U+FFFD; `& < > "` and line breaks are escaped.
+  item, column. A `<site>` is written directly after `<meta>`, then the `<axis>` elements sorted by id. Characters XML 1.0 forbids are written as U+FFFD; `& < > "` and line breaks are escaped.
 - `<opening flip>` is read only, from older files, and never written: on read, `1` and `true`
   mean `hinge="b" swing="right"`; anything else, or no `flip`, means `hinge="a" swing="left"`.
   Explicit `hinge` and `swing` attributes win.
@@ -29,7 +29,7 @@ attributes match the fields of the matching type in `src/core/types.ts`. Read it
 | `version` | integer | yes      | -       | `>= 1`. Writers emit `1` (`FORMAT_VERSION`).          |
 | `unit`    | string  | no       | `m`     | Only `m` is accepted; anything else is a parse error. |
 
-Children: one optional `<meta>`, at most one `<site>` and one or more `<floor>`.
+Children: one optional `<meta>`, at most one `<site>`, any number of `<axis>` and one or more `<floor>`.
 
 ### `<meta>`
 
@@ -50,6 +50,20 @@ The ground outline, shared by all floors. Optional; at most one (a second is a p
 The stored order is counter-clockwise; on load a clockwise list is reversed (the first point stays
 first). Fewer than 3 points or a malformed pair is a parse error (`element: site`,
 `attribute: points`). In memory the site has the fixed id `site`; the id is not written.
+
+### `<axis>`
+
+One labelled axis line of the axis grid (trục A, B / 1, 2), shared by all floors. Optional, any number.
+
+| Attribute | Type   | Required | Notes                                                   |
+| --------- | ------ | -------- | ------------------------------------------------------- |
+| `id`      | string | yes      | Unique among axes.                                      |
+| `label`   | string | yes      | Non-empty; unique among axes, ignoring case.            |
+| `a`       | point  | yes      | Start `x,y`, finite numbers.                            |
+| `b`       | point  | yes      | End `x,y`; at least `MIN_WALL_LENGTH` (0.3 m) from `a`. |
+
+A missing or empty label, a duplicate id or label, a malformed point or a too short axis is a parse
+error (`element: axis`).
 
 ### `<floor>`
 

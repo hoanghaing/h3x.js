@@ -1,4 +1,4 @@
-import { DEFAULT_SLAB_THICKNESS, FORMAT_VERSION } from '../constants';
+import { DEFAULT_SLAB_THICKNESS, FORMAT_VERSION, MIN_WALL_LENGTH } from '../constants';
 import { H3xParseError, H3xVersionError } from '../errors';
 import { createId } from '../ids';
 import { detectRooms } from '../rooms/detect';
@@ -14,6 +14,7 @@ import type {
   Column,
   Stair,
   Floor,
+  GridAxis,
   Id,
   Hinge,
   Item,
@@ -267,26 +268,56 @@ function parseRoof(e: Element): Roof {
   return r;
 }
 
+/** Parses one `x,y` pair of finite numbers, or throws an error naming `element` / `attribute`. */
+function parsePair(pair: string, element: string, attribute: string): Vec2 {
+  const parts = pair.split(',');
+  const x = Number(parts[0]);
+  const y = Number(parts[1]);
+  if (
+    parts.length !== 2 ||
+    parts.some((s) => s.trim() === '') ||
+    !Number.isFinite(x) ||
+    !Number.isFinite(y)
+  ) {
+    throw new H3xParseError(`<${element}> point is not "x,y" with finite numbers: "${pair}"`, {
+      element,
+      attribute,
+    });
+  }
+  return { x, y };
+}
+
+function parseAxes(els: Element[]): Record<Id, GridAxis> | undefined {
+  if (els.length === 0) return undefined;
+  const out: Record<Id, GridAxis> = {};
+  const labels = new Set<string>();
+  for (const e of els) {
+    const bad = (message: string, attribute?: string): H3xParseError =>
+      new H3xParseError(message, { element: 'axis', ...(attribute ? { attribute } : {}) });
+    const id = req(e, 'id');
+    const label = e.getAttribute('label') ?? '';
+    const key = label.trim().toLowerCase();
+    if (!key) throw bad(`<axis id="${id}"> needs a label`, 'label');
+    if (out[id]) throw bad(`duplicate axis id "${id}"`, 'id');
+    if (labels.has(key)) throw bad(`duplicate axis label "${label}"`, 'label');
+    const a = parsePair(req(e, 'a'), 'axis', 'a');
+    const b = parsePair(req(e, 'b'), 'axis', 'b');
+    if (Math.hypot(b.x - a.x, b.y - a.y) < MIN_WALL_LENGTH) {
+      throw bad(`<axis id="${id}"> is shorter than ${MIN_WALL_LENGTH} m`, 'b');
+    }
+    labels.add(key);
+    out[id] = { id, label, a, b };
+  }
+  return out;
+}
+
 function parseSite(e: Element): Site {
   const bad = (message: string): H3xParseError =>
     new H3xParseError(message, { element: 'site', attribute: 'points' });
   const points: Vec2[] = req(e, 'points')
     .split(/\s+/)
     .filter(Boolean)
-    .map((pair) => {
-      const parts = pair.split(',');
-      const x = Number(parts[0]);
-      const y = Number(parts[1]);
-      if (
-        parts.length !== 2 ||
-        parts.some((s) => s.trim() === '') ||
-        !Number.isFinite(x) ||
-        !Number.isFinite(y)
-      ) {
-        throw bad(`<site> point is not "x,y" with finite numbers: "${pair}"`);
-      }
-      return { x, y };
-    });
+    .map((pair) => parsePair(pair, 'site', 'points'));
   if (points.length < 3) throw bad('<site> needs at least 3 points');
   // CW input is reversed to CCW, keeping the first point first.
   const ccw = signedArea(points) < 0 ? [points[0]!, ...points.slice(1).reverse()] : points;
@@ -516,6 +547,7 @@ export function projectFromXML(xml: string): Project {
     floorIds.add(f.id);
   }
   const site = siteEls[0] ? parseSite(siteEls[0]) : undefined;
+  const axes = parseAxes(children(root, 'axis'));
   return {
     version,
     unit: 'm',
@@ -525,5 +557,6 @@ export function projectFromXML(xml: string): Project {
     },
     floors,
     ...(site ? { site } : {}),
+    ...(axes ? { axes } : {}),
   };
 }

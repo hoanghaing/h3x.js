@@ -1,7 +1,7 @@
 import { FORMAT_VERSION, XML_DECIMALS } from '../constants';
 import { H3xValidationError } from '../errors';
 import { formatRoofEdge } from '../roofs/edges';
-import type { Column, Floor, Item, Project, Roof, Site, Stair, Vec2 } from '../types';
+import type { Column, Floor, GridAxis, Item, Project, Roof, Site, Stair, Vec2 } from '../types';
 
 export function fmt(n: number): string {
   const v = Number(n.toFixed(XML_DECIMALS));
@@ -144,6 +144,28 @@ function roofEl(r: Roof, f: Floor): string {
   return el('roof', attrs);
 }
 
+const pair = (p: Vec2): string => `${fmt(p.x)},${fmt(p.y)}`;
+
+function axisEl(x: GridAxis): string {
+  for (const v of [x.a.x, x.a.y, x.b.x, x.b.y]) {
+    if (!Number.isFinite(v)) {
+      throw new H3xValidationError([
+        {
+          code: 'non-finite-number',
+          ids: [x.id],
+          message: `<axis> "${x.id}" has a non-finite point`,
+        },
+      ]);
+    }
+  }
+  return el('axis', [
+    ['id', x.id],
+    ['label', x.label],
+    ['a', pair(x.a)],
+    ['b', pair(x.b)],
+  ]);
+}
+
 function siteEl(s: Site): string {
   for (const p of s.points) {
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
@@ -244,6 +266,7 @@ export function projectToXML(p: Project, opts: { pretty?: boolean } = {}): strin
       ['created', p.meta.created],
     ]),
     ...(p.site ? [siteEl(p.site)] : []),
+    ...byId(p.axes ?? {}).map(axisEl),
     ...p.floors.map(floorEl),
   ];
   const root = `<h3x version="${p.version ?? FORMAT_VERSION}" unit="${esc(p.unit)}">\n${body.join('\n')}\n</h3x>`;
