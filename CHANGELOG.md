@@ -30,6 +30,9 @@ Item catalog.
   file fails to load.
 - Plan: `inlineSvgAssets(svg, { fetch? })` inlines a sheet's outside files; `exportPlanPng` runs
   it first (new `fetch` option).
+- 3D: an item whose preset has a GLB model draws it fitted to the item's box and facing its front
+  (procedural meshes until it loads, and if it fails); one load per URL. `H3xScene` option
+  `loadModel`, `scene.onAssetError`, `loadGlb`, `fitModel`, `measureModel`; core `itemBox`.
 
 Quantities.
 
