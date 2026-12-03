@@ -41,11 +41,15 @@ export interface ToolContext {
   showGuides(g: SnapResult['guides'], marks?: readonly SnapMark[]): void;
   /**
    * Draws the ghost of an opening being placed: its symbol, a bar `width` long at `at` when it
-   * has no wall, or a closed `outline`. `invalid` draws it red; `guides` are the snap ticks across
+   * has no wall, or a closed `outline` (with an item `symbol` drawn in the outline's frame). `invalid` draws it red; `guides` are the snap ticks across
    * the wall. `null` draws the guides alone, and with no guides clears.
    */
   showGhost(
-    g: OpeningGeometry | { at: Vec2; width: number } | { outline: readonly Vec2[] } | null,
+    g:
+      | OpeningGeometry
+      | { at: Vec2; width: number }
+      | { outline: readonly Vec2[]; symbol?: string }
+      | null,
     invalid?: boolean,
     guides?: readonly PlacementGuide[],
   ): void;

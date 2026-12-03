@@ -297,6 +297,8 @@ export interface PresetInfo {
   /** Item presets: the plan symbol; without one only the outline is drawn. */
   symbol?: ItemSymbol;
   layer?: 'covering';
+  /** Wall item presets: the default height (m) of the item's bottom above the floor. */
+  elevation?: number;
   sill?: number;
   /** Initial type and parameters of an opening preset. */
   opening?: Partial<Pick<Opening, 'type' | OpeningParam>>;

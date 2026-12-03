@@ -11,8 +11,8 @@ const item = (
 
 /** Built-in furniture and fixtures (width × depth × height in metres), drawn with their own symbols. */
 export const ITEM_PRESETS: Record<string, PresetInfo> = {
-  'outlet-01': item('wall', 'outlet', 0.08, 0.02, 0.08),
-  'switch-01': item('wall', 'switch', 0.08, 0.02, 0.08),
+  'outlet-01': item('wall', 'outlet', 0.08, 0.02, 0.08, { elevation: 0.3 }),
+  'switch-01': item('wall', 'switch', 0.08, 0.02, 0.08, { elevation: 1.2 }),
   'basin-01': item('wall', 'basin', 0.5, 0.45, 0.85),
   'light-ceiling-01': item('ceiling', 'light', 0.4, 0.4, 0.15),
   'table-dining-01': item('floor', 'table', 1.6, 0.9, 0.75),

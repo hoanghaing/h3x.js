@@ -61,6 +61,7 @@ export {
 export { RoofTool, type RoofToolOptions } from './tools/RoofTool';
 export { StairTool, type StairToolOptions } from './tools/StairTool';
 export { OpeningTool, type OpeningToolOptions } from './tools/OpeningTool';
+export { ItemTool, type ItemToolOptions } from './tools/ItemTool';
 export {
   exportPlanSvg,
   type ExportOptions,
