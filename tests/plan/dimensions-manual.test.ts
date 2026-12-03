@@ -76,3 +76,13 @@ describe('manual dimensions in the plan', () => {
     expect(doc.floor.dimensions[id]).toBeUndefined();
   });
 });
+
+describe('wall length labels', () => {
+  it('carry their own class next to the shared dimension style', () => {
+    const { plan } = planOf();
+    const labels = plan.svg.querySelectorAll('.h3x-plan-wall-length');
+    expect(labels.length).toBeGreaterThan(0);
+    for (const l of Array.from(labels)) expect(l.getAttribute('data-h3x-wall')).not.toBeNull();
+    expect(plan.svg.querySelector('[data-h3x-kind="dimension"].h3x-plan-wall-length')).toBeNull();
+  });
+});

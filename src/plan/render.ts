@@ -347,7 +347,10 @@ export function createJoinElement(nodeId: Id, prefix: string): SVGGElement {
 
 /** Length label of a wall: a dimension line (plan space) and its text (screen space). */
 export function createDimensionElement(wallId: Id, prefix: string): SVGGElement {
-  const g = svgEl('g', { class: `${prefix}-dimension`, 'data-h3x-wall': wallId });
+  const g = svgEl('g', {
+    class: `${prefix}-dimension ${prefix}-wall-length`,
+    'data-h3x-wall': wallId,
+  });
   g.append(svgEl('path', NON_SCALING), svgEl('text'));
   return g;
 }
