@@ -15,6 +15,8 @@ const wallsAtNode = (floor: Floor, node: Id): Id[] =>
 export interface DimensionState {
   selection: Selection | null;
   draggingNode: Id | null;
+  /** Exterior dimension chains are shown: the automatic exterior wall labels give way to them. */
+  chains?: boolean;
 }
 
 /** Walls whose length label should currently be visible. */
@@ -23,6 +25,7 @@ export function wallsShowingDimensions(floor: Floor, state: DimensionState): Id[
   const sel = state.selection;
   if (sel?.kind === 'wall') return [sel.id];
   if (sel?.kind === 'node') return wallsAtNode(floor, sel.id);
+  if (state.chains) return [];
   const count: Record<Id, number> = {};
   for (const room of Object.values(floor.rooms)) {
     for (const id of new Set(room.walls)) count[id] = (count[id] ?? 0) + 1;

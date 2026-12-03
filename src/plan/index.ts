@@ -20,7 +20,13 @@ export {
 } from './snap';
 export { itemFootprint, junctionPolygons, roomLabel, wallOutline } from './shapes';
 export { paintOpening } from './openings';
-export { dimensionLabel, wallsShowingDimensions } from './dimensions';
+export {
+  dimensionLabel,
+  manualDimensionShape,
+  wallsShowingDimensions,
+  type ManualDimensionShape,
+} from './dimensions';
+export { dimensionChains, type ChainRow, type ChainSide } from './chains';
 export { hitTest, type HitScene, type HitTarget, type OpeningEditHits } from './hit';
 export { pickAnchor } from './anchor';
 export type { StairLabels } from './stairs';
