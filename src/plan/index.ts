@@ -40,6 +40,7 @@ export { MeasureTool, type Measurement, type MeasureToolOptions } from './tools/
 export { DrawWallTool, type DrawWallToolOptions, type WallReference } from './tools/DrawWallTool';
 export { DrawSiteTool } from './tools/DrawSiteTool';
 export { ColumnTool, type ColumnToolOptions } from './tools/ColumnTool';
+export { AxisTool, nextAxisNumber } from './tools/AxisTool';
 export { RoofTool, type RoofToolOptions } from './tools/RoofTool';
 export { StairTool, type StairToolOptions } from './tools/StairTool';
 export { OpeningTool, type OpeningToolOptions } from './tools/OpeningTool';

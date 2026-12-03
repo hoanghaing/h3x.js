@@ -17,6 +17,7 @@ import {
   type Transform,
 } from 'h3x/core';
 import {
+  AxisTool,
   ColumnTool,
   DrawSiteTool,
   DrawWallTool,
@@ -407,6 +408,10 @@ on('btn-column-round', () => {
 on('btn-column-square', () => {
   useTool(new ColumnTool({ shape: 'square' }));
   say('Cột vuông: nhấp để đặt');
+});
+on('btn-axis', () => {
+  useTool(new AxisTool());
+  say('Trục: nhấp điểm đầu rồi điểm cuối (Esc bỏ điểm đầu)');
 });
 on('btn-stair', () => {
   useTool(new StairTool({ type: 'U', turn: 'landing', hand: 'right', flightWidth: 0.9 }));

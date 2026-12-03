@@ -236,7 +236,17 @@ export interface PresetInfo {
 }
 export type PresetResolver = (presetId: string) => PresetInfo | undefined;
 export type EntityKind =
-  'node' | 'wall' | 'opening' | 'room' | 'item' | 'column' | 'stair' | 'roof' | 'site' | 'axis' | 'floor';
+  | 'node'
+  | 'wall'
+  | 'opening'
+  | 'room'
+  | 'item'
+  | 'column'
+  | 'stair'
+  | 'roof'
+  | 'site'
+  | 'axis'
+  | 'floor';
 export interface Issue {
   code: string;
   ids: Id[];

@@ -268,7 +268,9 @@ export function sequence(
         const changes = cmd
           .run(sub)
           .map((c) =>
-            isProjectLevel(c.kind) || c.floorId ? c : ({ ...c, floorId: ctx.floorId } as EntityChange),
+            isProjectLevel(c.kind) || c.floorId
+              ? c
+              : ({ ...c, floorId: ctx.floorId } as EntityChange),
           );
         applyChanges(project, changes, 'forward');
         all = mergeChanges(all, changes);
