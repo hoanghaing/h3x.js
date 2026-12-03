@@ -256,6 +256,19 @@ function floorEl(f: Floor): string {
     ...byId(f.columns).map(columnEl),
     ...byId(f.stairs).map(stairEl),
     ...byId(f.roofs).map((r) => roofEl(r, f)),
+    ...byId(f.images).map((im) =>
+      el('image', [
+        ['id', im.id],
+        ['href', im.href],
+        ['x', im.x],
+        ['y', im.y],
+        ['width', im.width],
+        ['height', im.height],
+        ['rotation', im.rotation],
+        ['opacity', im.opacity],
+        ['locked', im.locked ? 'true' : undefined],
+      ]),
+    ),
     ...byId(f.dimensions).map(dimensionEl),
     ...byId(f.levelMarks).map((m) =>
       el('levelmark', [

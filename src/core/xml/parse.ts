@@ -1,6 +1,7 @@
 import { DEFAULT_SLAB_THICKNESS, FORMAT_VERSION, MIN_WALL_LENGTH } from '../constants';
 import { MIN_DIMENSION_LENGTH } from '../commands/dimensions';
 import { DEFAULT_TEXT_SIZE } from '../commands/annotations';
+import { DEFAULT_IMAGE_OPACITY } from '../commands/images';
 import { H3xParseError, H3xVersionError } from '../errors';
 import { createId } from '../ids';
 import { detectRooms } from '../rooms/detect';
@@ -18,6 +19,7 @@ import type {
   DimEnd,
   Dimension,
   Floor,
+  FloorImage,
   GridAxis,
   LevelMark,
   TextNote,
@@ -500,6 +502,26 @@ function parseFloor(fe: Element): Floor {
       case 'dimension':
         add(floor.dimensions, parseDimension(e), 'dimension');
         break;
+      case 'image': {
+        const im: FloorImage = {
+          id: req(e, 'id'),
+          href: req(e, 'href'),
+          x: num(e, 'x'),
+          y: num(e, 'y'),
+          width: num(e, 'width'),
+          height: num(e, 'height'),
+          rotation: num(e, 'rotation', 0),
+          opacity: num(e, 'opacity', DEFAULT_IMAGE_OPACITY),
+        };
+        if (!im.href || !(im.width > 0) || !(im.height > 0) || im.opacity < 0 || im.opacity > 1) {
+          throw new H3xParseError(
+            `<image id="${im.id}"> needs an href, a positive size and an opacity in [0, 1]`,
+            { element: 'image' },
+          );
+        }
+        add(floor.images, im, 'image');
+        break;
+      }
       case 'levelmark': {
         const m: LevelMark = { id: req(e, 'id'), x: num(e, 'x'), y: num(e, 'y') };
         if (e.getAttribute('value') !== null) m.value = num(e, 'value');
@@ -536,6 +558,7 @@ function parseFloor(fe: Element): Floor {
           column: floor.columns,
           stair: floor.stairs,
           roof: floor.roofs,
+          image: floor.images,
         } as Record<string, Record<string, { locked?: boolean }>>
       )[e.tagName];
       const ent = coll?.[e.getAttribute('id') ?? ''];

@@ -352,6 +352,13 @@ one anchor. An anchor naming a node or axis that does not exist is dropped on lo
 malformed point, a too short dimension, a bad offset or two anchors on one end is a parse error
 (`element: dimension`).
 
+### `<image>`
+
+A reference image under its floor (for tracing). Attributes: `id`, `href` (data URL or URL, non-empty), `x`, `y`
+(centre, m), `width`, `height` (m, positive), `rotation` (degrees counter-clockwise, default 0), `opacity`
+(0 to 1, default 0.5) and `locked="true"`. A missing href, a size that is not positive or an opacity outside
+[0, 1] is a parse error (`element: image`).
+
 ### `<levelmark>`
 
 A level mark (cốt) on its floor. Attributes: `id`, `x`, `y` (finite numbers) and an optional `value` (m). Without
