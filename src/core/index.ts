@@ -140,6 +140,7 @@ export { floorOutline } from './floors/outline';
 export { floorQuantities, projectQuantities } from './quantities';
 export type {
   FloorQuantities,
+  ItemQuantity,
   OpeningQuantity,
   ProjectQuantities,
   QuantityTotals,
