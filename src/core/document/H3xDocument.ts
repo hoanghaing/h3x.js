@@ -332,7 +332,15 @@ export class H3xDocument {
       const floors = this._project.floors;
       const next = floors.filter((f) => f.level < level).pop() ?? floors[0]!;
       this._activeFloorId = next.id;
-      this.activeEmitter.emit({ floorId: next.id, previous });
+      try {
+        this.activeEmitter.emit({ floorId: next.id, previous });
+      } catch (err) {
+        // The first failure wins: an 'activefloor' listener must not hide a 'change' one.
+        if (!failed) {
+          failed = true;
+          error = err;
+        }
+      }
     }
     if (failed) throw error;
   }
