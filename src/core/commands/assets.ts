@@ -23,6 +23,12 @@ function checkPreset(ctx: CommandContext, p: ProjectPreset): void {
   if (p.mount === 'opening' || ![w, d, h].every((n) => Number.isFinite(n) && n > 0)) {
     throw fail('preset-invalid', [p.id], `Preset ${p.id} must be an item preset with w, d, h > 0`);
   }
+  if (p.resize) {
+    const { min, max } = p.resize;
+    if (!(Number.isFinite(min) && Number.isFinite(max) && min > 0 && max >= min)) {
+      throw fail('preset-invalid', [p.id], `Preset ${p.id} resize range must be 0 < min <= max`);
+    }
+  }
   for (const ref of [p.assets?.symbol, p.assets?.model]) {
     const id = ref === undefined ? undefined : assetIdOf(ref);
     if (id !== undefined && !ctx.project.assets?.[id]) {

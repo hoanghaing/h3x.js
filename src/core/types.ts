@@ -74,6 +74,11 @@ interface ItemBase {
   variant?: string;
   /** Locked: every edit but unlocking is rejected (`setLocked`). */
   locked?: boolean;
+  /**
+   * Width (m) of this item when its preset is resizable (`PresetInfo.resize`), instead of the
+   * preset's: along the item's x, along the wall for wall items.
+   */
+  width?: number;
 }
 export interface FloorItem extends ItemBase {
   mount: 'floor';
@@ -314,6 +319,7 @@ export type ItemSymbol =
   | 'bed'
   | 'wardrobe'
   | 'counter'
+  | 'wall-cabinet'
   | 'wc'
   | 'rug';
 export interface PresetInfo {
@@ -326,6 +332,8 @@ export interface PresetInfo {
   layer?: 'covering';
   /** Wall item presets: the default height (m) of the item's bottom above the floor. */
   elevation?: number;
+  /** Item presets: each item may set its own width (`Item.width`) within this range (m). */
+  resize?: { min: number; max: number };
   sill?: number;
   /** Initial type and parameters of an opening preset. */
   opening?: Partial<Pick<Opening, 'type' | OpeningParam>>;

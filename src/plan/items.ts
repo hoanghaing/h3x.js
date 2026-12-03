@@ -83,6 +83,9 @@ export function itemSymbolPaths(symbol: ItemSymbol | undefined, w: number, d: nu
       }
       return parts.join('');
     }
+    case 'wall-cabinet':
+      // Overhead units: the outline crossed, as drawn in plans.
+      return line(x0, y0, x1, y1) + line(x0, y1, x1, y0);
     case 'counter': {
       const parts: string[] = [];
       const sw = Math.min(0.5, w * 0.4);

@@ -144,14 +144,37 @@ function parts(symbol: ItemSymbol | undefined, w: number, d: number, h: number):
       }
       return out;
     }
+    case 'wall-cabinet': {
+      const doors = Math.max(1, Math.round(w / 0.6));
+      const dw = w / doors;
+      const face = Math.min(0.02, d * 0.06);
+      const out = [box('wood', 0, w, 0, d - face, 0, h)];
+      for (let i = 0; i < doors; i++) {
+        const x0 = i * dw + (i > 0 ? 0.001 : 0);
+        const x1 = (i + 1) * dw - (i < doors - 1 ? 0.001 : 0);
+        out.push(box('wood', x0, x1, d - face, d, 0, h));
+      }
+      return out;
+    }
     case 'counter': {
-      // Sink and hob are 5 mm inlays at the top of the worktop.
+      // Sink and hob are 5 mm inlays at the top of the worktop; door fronts per ~0.6 m module
+      // under a recessed plinth.
       const top = Math.min(0.04, h * 0.05);
       const inlay = Math.min(0.005, top / 4);
+      const plinth = Math.min(0.1, h * 0.12);
+      const face = Math.min(0.02, d * 0.04);
+      const body = d * 0.95;
       const out = [
-        box('wood', 0, w, 0, d * 0.95, 0, h - top),
+        box('wood', 0, w, 0, body - face, 0, h - top),
         box('porcelain', 0, w, 0, d, h - top, h - inlay),
       ];
+      const doors = Math.max(1, Math.round(w / 0.6));
+      const dw = w / doors;
+      for (let i = 0; i < doors; i++) {
+        const x0 = i * dw + (i > 0 ? 0.001 : 0);
+        const x1 = (i + 1) * dw - (i < doors - 1 ? 0.001 : 0);
+        out.push(box('wood', x0, x1, body - face, body, plinth, h - top));
+      }
       const sw = Math.min(0.5, w * 0.4);
       const sd = Math.min(0.4, d * 0.7);
       const sx = w >= 1.2 ? w / 4 : w / 2;
