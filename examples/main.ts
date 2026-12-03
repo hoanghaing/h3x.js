@@ -1,7 +1,9 @@
 /// <reference types="vite/client" />
 import {
   H3xDocument,
+  addAsset,
   addFloor,
+  setPreset,
   applyOpeningPreset,
   applyRoofPreset,
   isWarningIssue,
@@ -593,6 +595,37 @@ on('btn-item', () => {
 });
 itemPresetSelect.addEventListener('change', () => {
   itemTool?.setOptions({ preset: itemPresetSelect.value });
+});
+// An uploaded SVG symbol is embedded in the project and becomes a project preset: a copy of the
+// selected preset that draws the file in the plan (saved with the project's XML).
+const itemSymbolInput = document.getElementById('in-item-symbol') as HTMLInputElement;
+itemSymbolInput.addEventListener('change', () => {
+  const file = itemSymbolInput.files?.[0];
+  itemSymbolInput.value = '';
+  const base = doc.presets(itemPresetSelect.value);
+  if (!file || !base) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const data = String(reader.result).replace(/^data:[^;,]*/, 'data:image/svg+xml');
+    const id = `upload-${Date.now().toString(36)}`;
+    const name = file.name.replace(/\.svg$/i, '');
+    const asset = doc.tryExecute(addAsset({ id, mime: 'image/svg+xml', data, name: file.name }));
+    if (!asset.ok) return say(`Không đọc được SVG: ${asset.issues[0]?.message ?? ''}`, true);
+    run(
+      setPreset({
+        ...base,
+        id,
+        name,
+        assets: { ...base.assets, symbol: `asset:${id}`, fit: 'uniform' },
+      }),
+      `Đã thêm mẫu "${name}" — chọn "Đặt đồ" để đặt`,
+    );
+    if (!doc.project.presets?.[id]) return;
+    itemPresetSelect.add(new Option(name, id));
+    itemPresetSelect.value = id;
+    itemTool?.setOptions({ preset: id });
+  };
+  reader.readAsDataURL(file);
 });
 // A new preset replaces the selected door or window's preset at once (same wall and centre) and
 // applies to the next ones the tool places.

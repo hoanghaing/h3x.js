@@ -397,6 +397,31 @@ const { lines, total, unpriced } = estimate(projectQuantities(doc.project), {
 });
 ```
 
+### Catalog presets and files
+
+Besides the host's `PresetResolver` and the built-in presets, a project can carry its own item
+presets (`project.presets`, set with `setPreset` / `removePreset`) and embedded files
+(`project.assets`, `addAsset` / `removeAsset`), saved with the project's XML. A preset's
+`assets: { symbol?, model?, fit? }` names a top-view SVG symbol (front at the bottom) and a GLB
+model, each a URL or `asset:<id>`; `resolveAssetUrl(project, ref)` gives what to load.
+Resolution order: host, then project presets, then built-ins.
+
+```ts
+doc.execute(addAsset({ id: 'a1', mime: 'image/svg+xml', data: 'data:image/svg+xml;base64,...' }));
+doc.execute(
+  setPreset({
+    id: 'my-sofa',
+    mount: 'floor',
+    footprint: { w: 2, d: 0.9, h: 0.8 },
+    assets: { symbol: 'asset:a1', fit: 'uniform' },
+  }),
+);
+const { embedded, failed } = await embedAssets(doc); // URL files of presets in use -> embedded
+```
+
+`embedAssets(doc, { fetch? })` copies every preset an item uses whose files are URLs into the
+project, pointing at embedded copies, in one undo step; files that fail stay URLs and are listed.
+
 ### XML
 
 `projectFromXML(xml)` and `projectToXML(project, { pretty? })` convert between XML and plain
@@ -677,7 +702,7 @@ both views.
     preset (`ITEM_PRESETS` or the host's). Floor and ceiling items follow the snapped pointer and
     **Space** turns them by 90°; wall items stand against the face of the nearest wall in reach,
     on the pointer's side, kept in the wall's usable range, at `elevation` (default the preset's).
-    The ghost shows the item's symbol, red where it would be rejected; a click places it
+    The ghost shows the item's symbol (its preset's SVG file when it has one), red where it would be rejected; a click places it
     (`addItem`, one undo step) and selects it. **Alt** turns snapping off, **Esc** clears the
     ghost; `setOptions({ preset?, rotation?, elevation? })` switches it.
 
