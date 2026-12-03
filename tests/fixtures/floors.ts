@@ -48,6 +48,8 @@ export function oneRoomFloor(): Floor {
     stairs: {},
     roofs: {},
     dimensions: {},
+    levelMarks: {},
+    texts: {},
   };
 }
 
@@ -85,6 +87,8 @@ export function twoRoomFloor(): Floor {
     stairs: {},
     roofs: {},
     dimensions: {},
+    levelMarks: {},
+    texts: {},
   };
 }
 

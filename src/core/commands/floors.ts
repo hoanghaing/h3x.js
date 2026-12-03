@@ -122,6 +122,8 @@ export function addFloor(opts: {
         stairs: {},
         roofs: {},
         dimensions: {},
+        levelMarks: {},
+        texts: {},
       };
       for (const r of detectRooms(tmp)) {
         const id = createId();
@@ -151,7 +153,17 @@ export function removeFloor(floorId: Id): Command {
       const changes: EntityChange[] = [];
       const drop = (
         kind:
-          'dimension' | 'room' | 'item' | 'opening' | 'column' | 'stair' | 'roof' | 'wall' | 'node',
+          | 'dimension'
+          | 'levelMark'
+          | 'text'
+          | 'room'
+          | 'item'
+          | 'opening'
+          | 'column'
+          | 'stair'
+          | 'roof'
+          | 'wall'
+          | 'node',
         coll: Record<Id, unknown>,
       ): void => {
         for (const [id, before] of Object.entries(coll)) {
@@ -159,6 +171,8 @@ export function removeFloor(floorId: Id): Command {
         }
       };
       drop('dimension', floor.dimensions);
+      drop('levelMark', floor.levelMarks);
+      drop('text', floor.texts);
       drop('room', floor.rooms);
       drop('item', floor.items);
       drop('opening', floor.openings);

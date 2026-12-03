@@ -35,6 +35,8 @@ export function openingFloor(
     stairs: {},
     roofs: {},
     dimensions: {},
+    levelMarks: {},
+    texts: {},
   };
 }
 

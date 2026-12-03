@@ -7,6 +7,9 @@ import type {
   GridAxis,
   Id,
   Item,
+  LevelMark,
+  ProjectMeta,
+  TextNote,
   Opening,
   PlanNode,
   PresetResolver,
@@ -19,7 +22,8 @@ import type {
 } from '../types';
 
 /** Kinds stored on the project rather than on a floor; their changes carry no `floorId`. */
-export const isProjectLevel = (kind: EntityKind): boolean => kind === 'site' || kind === 'axis';
+export const isProjectLevel = (kind: EntityKind): boolean =>
+  kind === 'site' || kind === 'axis' || kind === 'meta';
 
 interface EntityByKind {
   node: PlanNode;
@@ -31,6 +35,9 @@ interface EntityByKind {
   stair: Stair;
   roof: Roof;
   dimension: Dimension;
+  levelMark: LevelMark;
+  text: TextNote;
+  meta: ProjectMeta;
   site: Site;
   axis: GridAxis;
   floor: FloorProps;
@@ -79,6 +86,8 @@ const COLLECTION = {
   stair: 'stairs',
   roof: 'roofs',
   dimension: 'dimensions',
+  levelMark: 'levelMarks',
+  text: 'texts',
 } as const;
 
 const byLevel = (a: Floor, b: Floor): number => a.level - b.level;
@@ -104,6 +113,8 @@ function putFloor(project: Project, id: Id, snap: FloorProps | null): void {
       stairs: {},
       roofs: {},
       dimensions: {},
+      levelMarks: {},
+      texts: {},
     });
   }
   project.floors.sort(byLevel); // stable: equal levels keep their order
@@ -113,6 +124,10 @@ function put(project: Project, c: EntityChange, snap: EntityChange['after']): vo
   if (c.kind === 'site') {
     if (snap === null) delete project.site;
     else project.site = structuredClone(snap) as Site;
+    return;
+  }
+  if (c.kind === 'meta') {
+    if (snap) project.meta = structuredClone(snap) as ProjectMeta;
     return;
   }
   if (c.kind === 'axis') {

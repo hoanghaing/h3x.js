@@ -34,6 +34,8 @@ function floorOfRings(rings: [number, number][][], extra: [string, string][] = [
     stairs: {},
     roofs: {},
     dimensions: {},
+    levelMarks: {},
+    texts: {},
   };
   detectRooms(floor).forEach((d, i) => {
     floor.rooms[`r${i + 1}`] = { id: `r${i + 1}`, walls: d.walls, name: `Room ${i + 1}` };
