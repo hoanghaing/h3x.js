@@ -1,0 +1,71 @@
+import { pngSize } from './sheet';
+
+/**
+ * Renders an exported sheet (`exportPlanSvg(...).svg`) to a PNG at `dpi` (default 150). Browser only:
+ * it draws the SVG on a canvas.
+ */
+export function exportPlanPng(
+  svg: string,
+  opts: { widthMm: number; heightMm: number; dpi?: number },
+): Promise<Blob> {
+  const { width, height } = pngSize(opts.widthMm, opts.heightMm, opts.dpi ?? 150);
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  return new Promise<Blob>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('exportPlanPng: no 2D canvas');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (b) => (b ? resolve(b) : reject(new Error('exportPlanPng: encoding failed'))),
+          'image/png',
+        );
+      } catch (e) {
+        reject(e as Error);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('exportPlanPng: the SVG could not be loaded'));
+    };
+    img.src = url;
+  });
+}
+
+/** How long (ms) the print frame stays after printing started; the dialog blocks until then in most browsers. */
+const PRINT_FRAME_MS = 30_000;
+
+/**
+ * Prints an exported sheet through the browser's print dialog (where "Save as PDF" makes a vector PDF):
+ * a hidden iframe whose page size is the sheet size. Returns the iframe, removed again afterwards.
+ */
+export function printPlan(
+  svg: string,
+  opts: { widthMm: number; heightMm: number },
+): HTMLIFrameElement {
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.style.cssText =
+    'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  document.body.appendChild(iframe);
+  const doc = iframe.contentDocument!;
+  doc.open();
+  doc.write(
+    `<!doctype html><html><head><meta charset="utf-8"><style>@page { size: ${opts.widthMm}mm ${opts.heightMm}mm; margin: 0; } html, body { margin: 0; padding: 0; } svg { display: block; width: ${opts.widthMm}mm; height: ${opts.heightMm}mm; }</style></head><body>${svg}</body></html>`,
+  );
+  doc.close();
+  setTimeout(() => {
+    iframe.contentWindow?.focus();
+    iframe.contentWindow?.print();
+    setTimeout(() => iframe.remove(), PRINT_FRAME_MS);
+  }, 50);
+  return iframe;
+}

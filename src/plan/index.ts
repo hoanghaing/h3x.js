@@ -70,3 +70,4 @@ export {
   type Paper,
   type PaperName,
 } from './export/sheet';
+export { exportPlanPng, printPlan } from './export/output';
