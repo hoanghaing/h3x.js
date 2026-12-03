@@ -257,6 +257,24 @@ function floorEl(f: Floor): string {
     ...byId(f.stairs).map(stairEl),
     ...byId(f.roofs).map((r) => roofEl(r, f)),
     ...byId(f.dimensions).map(dimensionEl),
+    ...byId(f.levelMarks).map((m) =>
+      el('levelmark', [
+        ['id', m.id],
+        ['x', m.x],
+        ['y', m.y],
+        ['value', m.value],
+      ]),
+    ),
+    ...byId(f.texts).map((t) =>
+      el('note', [
+        ['id', t.id],
+        ['x', t.x],
+        ['y', t.y],
+        ['text', t.text],
+        ['size', t.size],
+        ['rotation', t.rotation],
+      ]),
+    ),
   ];
   return el(
     'floor',
@@ -289,6 +307,7 @@ export function projectToXML(p: Project, opts: { pretty?: boolean } = {}): strin
     el('meta', [
       ['name', p.meta.name],
       ['created', p.meta.created],
+      ['north', p.meta.north],
     ]),
     ...(p.site ? [siteEl(p.site)] : []),
     ...byId(p.axes ?? {}).map(axisEl),

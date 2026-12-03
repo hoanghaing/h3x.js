@@ -5,6 +5,8 @@ import type {
   GridAxis,
   Id,
   Item,
+  LevelMark,
+  TextNote,
   Opening,
   PlanNode,
   PresetResolver,
@@ -27,6 +29,7 @@ import {
 import { columnShape, itemFootprint, roomLabel, roomPath, wallOutline } from './shapes';
 import { roofOwnShapes } from './roofs';
 import { manualDimensionShape } from './dimensions';
+import { levelMarkParts, textTransform } from './annotations';
 import { stairOwnShapes, type StairLabels } from './stairs';
 import { AXIS_BUBBLE_PX, NODE_RADIUS_PX } from './style';
 import { NON_SCALING, pointsAttr, screenSpaceTransform, setAttr, setText, svgEl } from './svg';
@@ -124,7 +127,9 @@ export type KindEntity =
   | { kind: 'roof'; entity: Roof }
   | { kind: 'site'; entity: Site }
   | { kind: 'axis'; entity: GridAxis }
-  | { kind: 'dimension'; entity: Dimension };
+  | { kind: 'dimension'; entity: Dimension }
+  | { kind: 'levelMark'; entity: LevelMark }
+  | { kind: 'text'; entity: TextNote };
 
 /** The `<g>` of one entity with the (empty) children its updater fills in. */
 export function createEntityElement(kind: PlanKind, id: Id, prefix: string): SVGGElement {
@@ -143,6 +148,12 @@ export function createEntityElement(kind: PlanKind, id: Id, prefix: string): SVG
       break;
     case 'dimension':
       g.append(svgEl('path', NON_SCALING), svgEl('path', NON_SCALING), svgEl('text'));
+      break;
+    case 'levelMark':
+      g.append(svgEl('polygon', NON_SCALING), svgEl('path', NON_SCALING), svgEl('text'));
+      break;
+    case 'text':
+      g.append(svgEl('text'));
       break;
     case 'axis':
       g.append(
@@ -234,6 +245,36 @@ export function updateEntityElement(g: SVGGElement, e: KindEntity, ctx: RenderCo
     }
     case 'site':
       return setAttr(first, 'points', pointsAttr(e.entity.points));
+    case 'levelMark': {
+      const s = levelMarkParts(ctx.floor, e.entity, ctx.view);
+      const [, line, text] = Array.from(g.children);
+      setAttr(first, 'points', pointsAttr(s.triangle));
+      setAttr(line!, 'd', `M${s.line[0].x},${s.line[0].y}L${s.line[1].x},${s.line[1].y}`);
+      setAttr(text!, 'transform', screenSpaceTransform(ctx.view, s.labelAt));
+      setText(text!, s.text);
+      return;
+    }
+    case 'text': {
+      const t = e.entity;
+      setAttr(first, 'transform', textTransform(t));
+      setAttr(first, 'font-size', String(t.size));
+      const lines = t.text.split('\n');
+      if (lines.length === 1) {
+        // Leaving several lines: drop the tspans even when their joined text is the same.
+        if (first.childElementCount > 0) first.textContent = t.text;
+        else setText(first, t.text);
+      } else {
+        // Each line at its own y, so blank lines keep their place.
+        first.replaceChildren(
+          ...lines.map((l, i) => {
+            const span = svgEl('tspan', { x: '0', y: String(i * t.size) });
+            span.textContent = l || '\u00a0';
+            return span;
+          }),
+        );
+      }
+      return;
+    }
     case 'dimension': {
       const s = manualDimensionShape(e.entity, ctx.view);
       const [, ext, text] = Array.from(g.children);

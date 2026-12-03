@@ -352,6 +352,19 @@ one anchor. An anchor naming a node or axis that does not exist is dropped on lo
 malformed point, a too short dimension, a bad offset or two anchors on one end is a parse error
 (`element: dimension`).
 
+### `<levelmark>`
+
+A level mark (cốt) on its floor. Attributes: `id`, `x`, `y` (finite numbers) and an optional `value` (m). Without
+`value` the mark shows the floor elevation.
+
+### `<note>`
+
+A text note on its floor. Attributes: `id`, `x`, `y`, `text` (non-empty; line breaks are escaped), `size`
+(text height in m, positive, default 0.25) and `rotation` (degrees counter-clockwise, default 0). An empty text
+or a size that is not positive is a parse error (`element: note`).
+
+`<meta>` also takes an optional `north`: degrees counter-clockwise from plan +y to north.
+
 ## Errors on read
 
 `projectFromXML` throws:

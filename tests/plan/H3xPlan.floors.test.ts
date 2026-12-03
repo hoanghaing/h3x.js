@@ -47,6 +47,8 @@ function project(): Project {
     stairs: {},
     roofs: {},
     dimensions: {},
+    levelMarks: {},
+    texts: {},
   });
   return {
     version: 1,

@@ -31,6 +31,8 @@ function isolatedFloor(): Floor {
     stairs: {},
     roofs: {},
     dimensions: {},
+    levelMarks: {},
+    texts: {},
   };
 }
 

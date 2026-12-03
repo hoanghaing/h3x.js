@@ -210,6 +210,22 @@ export interface Dimension {
   b: DimEnd;
   offset: number;
 }
+/** A level mark (cốt): shows `value`, or the floor elevation when it has none. */
+export interface LevelMark {
+  id: Id;
+  x: number;
+  y: number;
+  value?: number;
+}
+/** A text note; `size` is the text height in m, `rotation` degrees counter-clockwise. */
+export interface TextNote {
+  id: Id;
+  x: number;
+  y: number;
+  text: string;
+  size: number;
+  rotation: number;
+}
 export interface Floor {
   id: Id;
   level: number;
@@ -226,11 +242,15 @@ export interface Floor {
   stairs: Record<Id, Stair>;
   roofs: Record<Id, Roof>;
   dimensions: Record<Id, Dimension>;
+  levelMarks: Record<Id, LevelMark>;
+  texts: Record<Id, TextNote>;
 }
 export type FloorProps = Pick<Floor, 'id' | 'level' | 'elevation' | 'wallHeight' | 'slabThickness'>;
 export interface ProjectMeta {
   name: string;
   created: string; // ISO 8601
+  /** Degrees counter-clockwise from plan +y to north. */
+  north?: number;
 }
 export interface Project {
   version: number;
@@ -260,8 +280,11 @@ export type EntityKind =
   | 'stair'
   | 'roof'
   | 'dimension'
+  | 'levelMark'
+  | 'text'
   | 'site'
   | 'axis'
+  | 'meta'
   | 'floor';
 export interface Issue {
   code: string;

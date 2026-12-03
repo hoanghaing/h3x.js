@@ -99,6 +99,8 @@ export class H3xDocument {
       stairs: {},
       roofs: {},
       dimensions: {},
+      levelMarks: {},
+      texts: {},
     };
     return new H3xDocument(
       {
@@ -146,6 +148,8 @@ export class H3xDocument {
       if (stairIssues.length > 0) throw new H3xValidationError(stairIssues);
       (f as { roofs?: Floor['roofs'] }).roofs ??= {};
       (f as { dimensions?: Floor['dimensions'] }).dimensions ??= {};
+      (f as { levelMarks?: Floor['levelMarks'] }).levelMarks ??= {};
+      (f as { texts?: Floor['texts'] }).texts ??= {};
       const roofIssues = Object.values(f.roofs).flatMap(validateRoofParams);
       if (roofIssues.length > 0) throw new H3xValidationError(roofIssues);
       for (const [id, o] of Object.entries(f.openings)) {

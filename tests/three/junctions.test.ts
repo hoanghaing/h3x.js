@@ -32,6 +32,8 @@ function floorOf(
     stairs: {},
     roofs: {},
     dimensions: {},
+    levelMarks: {},
+    texts: {},
   };
 }
 

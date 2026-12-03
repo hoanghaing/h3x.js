@@ -1,5 +1,6 @@
 import { DEFAULT_SLAB_THICKNESS, FORMAT_VERSION, MIN_WALL_LENGTH } from '../constants';
 import { MIN_DIMENSION_LENGTH } from '../commands/dimensions';
+import { DEFAULT_TEXT_SIZE } from '../commands/annotations';
 import { H3xParseError, H3xVersionError } from '../errors';
 import { createId } from '../ids';
 import { detectRooms } from '../rooms/detect';
@@ -18,6 +19,8 @@ import type {
   Dimension,
   Floor,
   GridAxis,
+  LevelMark,
+  TextNote,
   Id,
   Hinge,
   Item,
@@ -383,6 +386,8 @@ function parseFloor(fe: Element): Floor {
     stairs: {},
     roofs: {},
     dimensions: {},
+    levelMarks: {},
+    texts: {},
   };
   if (floor.slabThickness <= 0) {
     throw new H3xParseError(
@@ -494,6 +499,29 @@ function parseFloor(fe: Element): Floor {
       case 'dimension':
         add(floor.dimensions, parseDimension(e), 'dimension');
         break;
+      case 'levelmark': {
+        const m: LevelMark = { id: req(e, 'id'), x: num(e, 'x'), y: num(e, 'y') };
+        if (e.getAttribute('value') !== null) m.value = num(e, 'value');
+        add(floor.levelMarks, m, 'levelmark');
+        break;
+      }
+      case 'note': {
+        const t: TextNote = {
+          id: req(e, 'id'),
+          x: num(e, 'x'),
+          y: num(e, 'y'),
+          text: req(e, 'text'),
+          size: num(e, 'size', DEFAULT_TEXT_SIZE),
+          rotation: num(e, 'rotation', 0),
+        };
+        if (!t.text.trim() || !(t.size > 0)) {
+          throw new H3xParseError(`<note id="${t.id}"> needs text and a positive size`, {
+            element: 'note',
+          });
+        }
+        add(floor.texts, t, 'note');
+        break;
+      }
       default:
         break; // unknown elements are ignored
     }
@@ -602,6 +630,7 @@ export function projectFromXML(xml: string): Project {
     meta: {
       name: metaEl?.getAttribute('name') ?? '',
       created: metaEl?.getAttribute('created') ?? '',
+      ...(metaEl?.getAttribute('north') != null ? { north: num(metaEl, 'north') } : {}),
     },
     floors,
     ...(site ? { site } : {}),

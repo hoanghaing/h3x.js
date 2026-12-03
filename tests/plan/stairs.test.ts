@@ -44,6 +44,8 @@ const floor = (id: string, level: number, stairs: Record<string, Stair> = {}): F
   stairs,
   roofs: {},
   dimensions: {},
+  levelMarks: {},
+  texts: {},
 });
 
 function project(stair: Stair = uStair()): Project {

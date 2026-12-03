@@ -11,7 +11,9 @@ export type PlanKind =
   | 'roof'
   | 'site'
   | 'axis'
-  | 'dimension';
+  | 'dimension'
+  | 'levelMark'
+  | 'text';
 
 export interface Selection {
   kind: PlanKind;

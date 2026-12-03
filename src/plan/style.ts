@@ -70,6 +70,22 @@ ${p} .${prefix}-roof.${prefix}-invalid path, ${p} .${prefix}-roof.${prefix}-reje
 ${p} .${prefix}-dimension.${prefix}-selected path { stroke: #2563eb; stroke-width: 2; }
 ${p} .${prefix}-chain path { fill: none; stroke: #1d4ed8; stroke-width: 1; }
 ${p} .${prefix}-chain text { fill: #1d4ed8; font-size: ${DIMENSION_FONT_PX}px; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: #fafaf9; stroke-width: 3px; }
+${p} .${prefix}-levelMark polygon { fill: #fafaf9; stroke: #292524; stroke-width: 1; }
+${p} .${prefix}-levelMark path { fill: none; stroke: #292524; stroke-width: 1; }
+${p} .${prefix}-levelMark text { fill: #292524; font-size: 10px; text-anchor: middle; dominant-baseline: central; }
+${p} .${prefix}-levelMark.${prefix}-selected polygon, ${p} .${prefix}-levelMark.${prefix}-selected path { stroke: #2563eb; }
+${p} .${prefix}-text text { fill: #292524; }
+${p} .${prefix}-text.${prefix}-selected text { fill: #2563eb; }
+${p}.${prefix}-hatch .${prefix}-wall polygon, ${p}.${prefix}-hatch .${prefix}-join polygon { fill: url(#${prefix}-hatch-pattern); }
+${p}.${prefix}-hatch .${prefix}-column circle, ${p}.${prefix}-hatch .${prefix}-column polygon { fill: #1c1917; }
+${p} .${prefix}-hatch-bg { fill: #fafaf9; }
+${p} .${prefix}-hatch-line { stroke: #292524; stroke-width: 1; }
+${p} .${prefix}-decorations { pointer-events: none; }
+${p} .${prefix}-north circle { fill: #fafaf9; stroke: #292524; stroke-width: 1; }
+${p} .${prefix}-north polygon { fill: #292524; }
+${p} .${prefix}-north text, ${p} .${prefix}-scalebar text { fill: #292524; font-size: 11px; text-anchor: middle; }
+${p} .${prefix}-scalebar rect { fill: #fafaf9; stroke: #292524; stroke-width: 1; }
+${p} .${prefix}-scalebar rect.${prefix}-scalebar-dark { fill: #292524; }
 ${p} .${prefix}-axis path { fill: none; stroke: #a8a29e; stroke-width: 1; stroke-dasharray: 12 3 2 3; }
 ${p} .${prefix}-axis circle { fill: #fafaf9; stroke: #57534e; stroke-width: 1; }
 ${p} .${prefix}-axis text { fill: #292524; font-size: 10px; text-anchor: middle; dominant-baseline: central; }

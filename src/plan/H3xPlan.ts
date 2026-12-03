@@ -21,6 +21,8 @@ import {
   isWarningIssue,
   removeAxis,
   removeDimension,
+  removeLevelMark,
+  removeText,
   removeColumn,
   removeItem,
   removeNode,
@@ -62,6 +64,12 @@ import {
 } from './render';
 import { screenSpaceTransform } from './svg';
 import { dimensionChains, renderChains } from './chains';
+import {
+  createHatchPattern,
+  hatchTransform,
+  renderDecorations,
+  type DecorationOptions,
+} from './decorations';
 import type { DimensionState } from './dimensions';
 import {
   renderDropTarget,
@@ -172,6 +180,12 @@ export interface OpeningDistanceRequest {
 }
 
 /** Asks the host to edit an opening (its type and parameters). */
+export interface TextEditRequest {
+  textId: Id;
+  /** Where it was double-clicked, in viewport pixels. */
+  at: ScreenPoint;
+}
+
 export interface OpeningEditRequest {
   openingId: Id;
   /** Where it was double-clicked, in viewport pixels. */
@@ -203,6 +217,12 @@ export class H3xPlan {
   /** Which dimensions show; editing state is supplied here by later tools. */
   private readonly dimensionState: DimensionState = { selection: null, draggingNode: null };
   private chainLayer: SVGGElement | null = null;
+  private readonly hatch: SVGPatternElement;
+  private readonly decorations: SVGGElement;
+  private northArrow = false;
+  private scaleBar = false;
+  private decorationInsets: DecorationOptions['insets'] = {};
+  private _wallStyle: 'solid' | 'hatch' = 'solid';
   private joins: Joins = { corners: {}, junctions: {}, risers: {} };
   private _view: View;
   private readonly unsubscribe: () => void;
@@ -228,6 +248,7 @@ export class H3xPlan {
   private readonly roofDetachedEmitter = new Emitter<RoofDetached>();
   private readonly openingDistanceEmitter = new Emitter<OpeningDistanceRequest>();
   private readonly openingEditEmitter = new Emitter<OpeningEditRequest>();
+  private readonly textEditEmitter = new Emitter<TextEditRequest>();
   /** Handles and distance labels of the selected opening, as last drawn. */
   private openingEdit: (OpeningEditHits & { distances: Record<Hinge, number> }) | null = null;
   private preview: PreviewState | null = null;
@@ -266,7 +287,11 @@ export class H3xPlan {
     const style = svgEl('style');
     style.textContent = DEFAULT_CSS(this.prefix);
     this.root = svgEl('g');
-    this.svg.append(style, this.root);
+    this.hatch = createHatchPattern(this.prefix);
+    const defs = svgEl('defs');
+    defs.append(this.hatch);
+    this.decorations = svgEl('g', { class: `${this.prefix}-decorations` });
+    this.svg.append(style, defs, this.root, this.decorations);
     for (const name of LAYERS) {
       const layer = svgEl('g', { class: `${this.prefix}-layer-${name}` });
       this.dom.layers[name] = layer;
@@ -716,7 +741,11 @@ export class H3xPlan {
                           ? removeAxis(sel.id)
                           : sel.kind === 'dimension'
                             ? removeDimension(sel.id)
-                            : null;
+                            : sel.kind === 'levelMark'
+                              ? removeLevelMark(sel.id)
+                              : sel.kind === 'text'
+                                ? removeText(sel.id)
+                                : null;
     if (!cmd) return false;
     const res = this.doc.tryExecute(cmd);
     if (!res.ok) {
@@ -798,6 +827,12 @@ export class H3xPlan {
   }
 
   /** @internal Asks the host to edit an opening (used by tools). */
+  /** @internal Asks the host to edit a text note (the select tool calls it on a double-click). */
+  emitTextEditRequest(textId: Id, at: ScreenPoint): void {
+    if (!this.doc.floor.texts[textId]) return;
+    this.textEditEmitter.emit({ textId, at: { x: at.x, y: at.y } });
+  }
+
   emitOpeningEditRequest(openingId: Id, at: ScreenPoint): void {
     if (!this.doc.floor.openings[openingId]) return;
     this.openingEditEmitter.emit({ openingId, at: { x: at.x, y: at.y } });
@@ -816,6 +851,8 @@ export class H3xPlan {
   on(type: 'openingDistanceRequest', fn: (e: OpeningDistanceRequest) => void): () => void;
   /** Fires when the user double-clicks an opening. */
   on(type: 'openingEditRequest', fn: (e: OpeningEditRequest) => void): () => void;
+  /** Fires when the user double-clicks a text note; answer with `updateText`. */
+  on(type: 'textEditRequest', fn: (e: TextEditRequest) => void): () => void;
   on(
     type:
       | 'selectionchange'
@@ -825,10 +862,12 @@ export class H3xPlan {
       | 'roofEdgeRequest'
       | 'roofdetached'
       | 'openingDistanceRequest'
-      | 'openingEditRequest',
+      | 'openingEditRequest'
+      | 'textEditRequest',
     fn: ((s: Selection | null) => void) &
       ((e: OpeningDistanceRequest) => void) &
       ((e: OpeningEditRequest) => void) &
+      ((e: TextEditRequest) => void) &
       ((e: LengthEditRequest) => void) &
       ((e: PlanIssues) => void) &
       ((e: SegmentLengthRequest) => void) &
@@ -837,6 +876,7 @@ export class H3xPlan {
   ): () => void {
     if (type === 'openingDistanceRequest') return this.openingDistanceEmitter.on(fn);
     if (type === 'openingEditRequest') return this.openingEditEmitter.on(fn);
+    if (type === 'textEditRequest') return this.textEditEmitter.on(fn);
     if (type === 'roofEdgeRequest') return this.roofEdgeEmitter.on(fn);
     if (type === 'roofdetached') return this.roofDetachedEmitter.on(fn);
     if (type === 'selectionchange') return this.selectionEmitter.on(fn);
@@ -934,12 +974,21 @@ export class H3xPlan {
     }
     if (scaleChanged) {
       // Screen-space children (labels, handles) are counter-scaled.
-      for (const kind of ['node', 'room', 'stair', 'roof', 'axis', 'dimension'] as const) {
+      for (const kind of [
+        'node',
+        'room',
+        'stair',
+        'roof',
+        'axis',
+        'dimension',
+        'levelMark',
+      ] as const) {
         for (const id of this.dom.elements[kind].keys()) this.syncEntity(kind, id);
       }
       this.refreshUnderlay(); // stair labels below
     }
     this.refreshDimensions();
+    this.refreshDecorations();
     this.refreshRoofHandles();
     this.refreshOpeningEdit();
     if (this.preview) renderPreview(this.dom.layers.overlay, next, this.prefix, this.preview);
@@ -957,6 +1006,7 @@ export class H3xPlan {
     if (!this.doc.floorById(active)) return;
     const below = this.doc.floorBelow(active)?.id;
     const own = e.changes.filter((c) => isProjectLevel(c.kind) || floorOf(c) === active);
+    if (e.changes.some((c) => c.kind === 'meta')) this.refreshDecorations();
     if (e.reason === 'load' || own.length > FULL_RECONCILE_THRESHOLD) {
       this.reconcileAll();
       this.refreshUnderlay();
@@ -968,6 +1018,8 @@ export class H3xPlan {
     if (heights) {
       for (const id of this.dom.elements.stair.keys()) this.syncEntity('stair', id);
       for (const id of this.dom.elements.roof.keys()) this.syncEntity('roof', id);
+      // Level marks without a value show the floor elevation.
+      for (const id of this.dom.elements.levelMark.keys()) this.syncEntity('levelMark', id);
     }
     if (own.length === 0) {
       this.refreshMarks();
@@ -1148,6 +1200,58 @@ export class H3xPlan {
       el: (tag, attrs) => svgEl(tag, attrs),
       textTransform: (p, angle) => screenSpaceTransform(this._view, p, angle),
     });
+  }
+
+  private refreshDecorations(): void {
+    setAttr(this.hatch, 'patternTransform', hatchTransform(this._view));
+    renderDecorations(
+      this.decorations,
+      this._view,
+      {
+        north: this.northArrow ? (this.doc.project.meta.north ?? 0) : null,
+        scaleBar: this.scaleBar,
+        insets: this.decorationInsets,
+      },
+      this.prefix,
+    );
+  }
+
+  /** Shows or hides the north arrow (top right, turned by the project north). */
+  setNorthArrow(on: boolean): void {
+    if (this.disposed) return;
+    this.northArrow = on;
+    this.refreshDecorations();
+  }
+
+  /** Keeps the north arrow and scale bar this many pixels away from the edges a host covers. */
+  setDecorationInsets(insets: {
+    top?: number;
+    right?: number;
+    bottom?: number;
+    left?: number;
+  }): void {
+    if (this.disposed) return;
+    this.decorationInsets = { ...insets };
+    this.refreshDecorations();
+  }
+
+  /** Shows or hides the scale bar (bottom left; its step follows the zoom). */
+  setScaleBar(on: boolean): void {
+    if (this.disposed) return;
+    this.scaleBar = on;
+    this.refreshDecorations();
+  }
+
+  get wallStyle(): 'solid' | 'hatch' {
+    return this._wallStyle;
+  }
+
+  /** 'hatch' draws walls with a 45° hatch and columns solid dark; 'solid' (default) fills walls. */
+  setWallStyle(style: 'solid' | 'hatch'): void {
+    if (this.disposed) return;
+    this._wallStyle = style;
+    this.svg.classList.toggle(`${this.prefix}-hatch`, style === 'hatch');
+    this.refreshDecorations();
   }
 
   /** Whether the exterior dimension chains (walls and openings, axes, overall) are drawn. */

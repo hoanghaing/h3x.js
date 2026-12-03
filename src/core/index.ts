@@ -81,6 +81,18 @@ export {
   setDimensionOffset,
 } from './commands/dimensions';
 export { axisCrossing, followDimensions, followEnd } from './dimensions/follow';
+export {
+  DEFAULT_TEXT_SIZE,
+  addLevelMark,
+  addText,
+  levelLabel,
+  levelValue,
+  removeLevelMark,
+  removeText,
+  setNorth,
+  updateLevelMark,
+  updateText,
+} from './commands/annotations';
 export { addStair, updateStair, removeStair, validateStairParams } from './commands/stairs';
 export {
   addRoof,

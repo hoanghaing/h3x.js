@@ -18,6 +18,7 @@ import { openingShape, type OpeningShape } from './openings';
 import { roofHit } from './roofs';
 import { axisBubbles } from './render';
 import { manualDimensionShape } from './dimensions';
+import { levelMarkHit, textHit } from './annotations';
 import { AXIS_BUBBLE_PX } from './style';
 import { columnShape, inRoomShape, itemFootprint, wallOutline } from './shapes';
 import type { PlanKind, Rect, ScreenPoint } from './types';
@@ -124,6 +125,12 @@ export function hitTest(scene: HitScene, s: ScreenPoint): HitTarget {
     }
   }
 
+  for (const m of Object.values(floor.levelMarks ?? {})) {
+    if (levelMarkHit(m, p, view)) return { kind: 'levelMark', id: m.id };
+  }
+  for (const t of Object.values(floor.texts ?? {})) {
+    if (textHit(t, p, WALL_TOLERANCE_PX / view.scale)) return { kind: 'text', id: t.id };
+  }
   for (const d of Object.values(floor.dimensions ?? {})) {
     const shape = manualDimensionShape(d, view);
     const cp = closestPointOnSegment(p, shape.line[0], shape.line[1]).point;

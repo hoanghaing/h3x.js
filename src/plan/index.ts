@@ -27,6 +27,7 @@ export {
   type ManualDimensionShape,
 } from './dimensions';
 export { dimensionChains, type ChainRow, type ChainSide } from './chains';
+export { scaleBarStep } from './decorations';
 export { hitTest, type HitScene, type HitTarget, type OpeningEditHits } from './hit';
 export { pickAnchor } from './anchor';
 export type { StairLabels } from './stairs';
@@ -36,6 +37,7 @@ export {
   type LengthEditRequest,
   type OpeningDistanceRequest,
   type OpeningEditRequest,
+  type TextEditRequest,
   type RoofDetached,
   type RoofEdgeRequest,
   type SegmentLengthRequest,
@@ -48,6 +50,8 @@ export { DrawSiteTool } from './tools/DrawSiteTool';
 export { ColumnTool, type ColumnToolOptions } from './tools/ColumnTool';
 export { AxisTool, nextAxisNumber } from './tools/AxisTool';
 export { DimensionTool, endFromSnap } from './tools/DimensionTool';
+export { LevelMarkTool, type LevelMarkToolOptions } from './tools/LevelMarkTool';
+export { TextTool, type TextToolOptions } from './tools/TextTool';
 export { RoofTool, type RoofToolOptions } from './tools/RoofTool';
 export { StairTool, type StairToolOptions } from './tools/StairTool';
 export { OpeningTool, type OpeningToolOptions } from './tools/OpeningTool';
