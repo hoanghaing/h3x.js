@@ -5,9 +5,9 @@ import type { OpeningShape } from './openings';
 /** Layers, bottom to top. */
 export const LAYERS = [
   'grid',
-  'images',
   'site',
   'rooms',
+  'images',
   'axes',
   'stairs',
   'walls',

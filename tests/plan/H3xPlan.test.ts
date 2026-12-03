@@ -16,9 +16,9 @@ import { holedRoomFloor, oneRoomFloor, testPresets } from '../fixtures/floors';
 
 const LAYERS = [
   'grid',
-  'images',
   'site',
   'rooms',
+  'images',
   'axes',
   'stairs',
   'walls',

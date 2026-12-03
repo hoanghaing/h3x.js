@@ -39,7 +39,7 @@ function fire(plan: H3xPlan, type: string, p: Vec2): void {
 }
 
 describe('images in the plan', () => {
-  it('draws the image under everything, in plan units', () => {
+  it('draws the image over room fills and under walls, in plan units', () => {
     const { plan } = planOf();
     const img = plan.getElement('image', 'i1')!.querySelector('image')!;
     expect(img.getAttribute('href')).toBe(href);
@@ -49,10 +49,12 @@ describe('images in the plan', () => {
     const layers = Array.from(
       plan.svg.querySelectorAll('g[class*="-layer-"], g[class$="-underlay"]'),
     ).map((g) => g.getAttribute('class'));
-    expect(layers.indexOf('h3x-plan-layer-images')).toBeLessThan(
-      layers.indexOf('h3x-plan-underlay'),
+    expect(layers.indexOf('h3x-plan-layer-images')).toBeGreaterThan(
+      layers.indexOf('h3x-plan-layer-rooms'),
     );
-    expect(layers.indexOf('h3x-plan-underlay')).toBeLessThan(layers.indexOf('h3x-plan-layer-site'));
+    expect(layers.indexOf('h3x-plan-layer-images')).toBeLessThan(
+      layers.indexOf('h3x-plan-layer-walls'),
+    );
   });
 
   it('is hit only where nothing else is, and never when locked', () => {

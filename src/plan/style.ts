@@ -81,6 +81,7 @@ ${p}.${prefix}-hatch .${prefix}-column circle, ${p}.${prefix}-hatch .${prefix}-c
 ${p} .${prefix}-hatch-bg { fill: #fafaf9; }
 ${p} .${prefix}-hatch-line { stroke: #292524; stroke-width: 1; }
 ${p} .${prefix}-decorations { pointer-events: none; }
+${p} .${prefix}-layer-images { pointer-events: none; }
 ${p} .${prefix}-north circle { fill: #fafaf9; stroke: #292524; stroke-width: 1; }
 ${p} .${prefix}-north polygon { fill: #292524; }
 ${p} .${prefix}-north text, ${p} .${prefix}-scalebar text { fill: #292524; font-size: 11px; text-anchor: middle; }

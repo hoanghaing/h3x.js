@@ -112,13 +112,13 @@ describe('H3xPlan floors: underlay', () => {
     expect(underlayShapes(plan)).toHaveLength(1);
   });
 
-  it('sits above the grid and reference images, below rooms, ignoring the pointer', () => {
+  it('sits above the grid and below rooms, ignoring the pointer', () => {
     const plan = makePlan();
     const layers = Array.from(plan.svg.querySelectorAll('g > g')).map((g) =>
       g.getAttribute('class'),
     );
     const at = layers.indexOf('h3x-plan-underlay');
-    expect(at).toBe(layers.indexOf('h3x-plan-layer-images') + 1);
+    expect(at).toBe(layers.indexOf('h3x-plan-layer-grid') + 1);
     expect(at).toBeLessThan(layers.indexOf('h3x-plan-layer-rooms'));
     expect(underlay(plan).getAttribute('pointer-events')).toBe('none');
     expect(DEFAULT_CSS('h3x-plan')).toContain('.h3x-plan-underlay polygon');
