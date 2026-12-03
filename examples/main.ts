@@ -22,6 +22,10 @@ import {
   AxisTool,
   DimensionTool,
   LevelMarkTool,
+  exportPlanPng,
+  exportPlanSvg,
+  printPlan,
+  type PaperName,
   TextTool,
   ColumnTool,
   DrawSiteTool,
@@ -455,6 +459,45 @@ northCheck.addEventListener('change', () => plan.setNorthArrow(northCheck.checke
 northInput.addEventListener('change', () => {
   const v = Number(northInput.value);
   if (Number.isFinite(v)) doc.tryExecute(setNorth(v));
+});
+function exportSheet() {
+  const scale = Number((document.getElementById('sel-export-scale') as HTMLSelectElement).value);
+  const paper = (document.getElementById('sel-export-paper') as HTMLSelectElement)
+    .value as PaperName;
+  const level = doc.floor.level;
+  const r = exportPlanSvg(doc, {
+    scale,
+    paper,
+    stairLabels: { up: 'LÊN', down: 'XUỐNG' },
+    title: {
+      drawing: level < 0 ? `Mặt bằng tầng hầm ${-level}` : `Mặt bằng tầng ${level + 1}`,
+      date: new Date().toLocaleDateString('vi-VN'),
+    },
+    titleLabels: { scale: 'Tỉ lệ', date: 'Ngày', sheet: 'Bản vẽ', designer: 'Thiết kế' },
+  });
+  if (!r.fits) say(`Bản vẽ không vừa khổ ${paper} ở tỉ lệ 1:${scale}`, true);
+  return { ...r, name: `mat-bang-tang-${level + 1}-1-${scale}` };
+}
+function download(blob: Blob, name: string): void {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+on('btn-export-svg', () => {
+  const r = exportSheet();
+  download(new Blob([r.svg], { type: 'image/svg+xml' }), `${r.name}.svg`);
+});
+on('btn-export-png', () => {
+  const r = exportSheet();
+  exportPlanPng(r.svg, { widthMm: r.widthMm, heightMm: r.heightMm, dpi: 150 })
+    .then((b) => download(b, `${r.name}.png`))
+    .catch((e: Error) => say(e.message, true));
+});
+on('btn-export-print', () => {
+  const r = exportSheet();
+  printPlan(r.svg, { widthMm: r.widthMm, heightMm: r.heightMm });
 });
 const scaleBarCheck = document.getElementById('chk-scalebar') as HTMLInputElement;
 scaleBarCheck.addEventListener('change', () => plan.setScaleBar(scaleBarCheck.checked));
