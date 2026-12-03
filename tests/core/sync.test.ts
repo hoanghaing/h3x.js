@@ -29,6 +29,7 @@ function floor(
     dimensions: {},
     levelMarks: {},
     texts: {},
+    images: {},
   };
 }
 

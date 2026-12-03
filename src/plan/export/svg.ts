@@ -48,6 +48,8 @@ export interface ExportOptions {
   scaleBar?: boolean;
   /** Default 'hatch'. */
   wallStyle?: 'solid' | 'hatch';
+  /** Include the floor's reference images (default false). */
+  images?: boolean;
   stairLabels?: StairLabels;
   presets?: PresetResolver;
 }
@@ -216,6 +218,7 @@ export function exportPlanSvg(doc: H3xDocument, opts: ExportOptions): ExportResu
     const out = plan.svg.cloneNode(true) as SVGSVGElement;
     const prefix = plan.svg.classList.item(0) ?? 'h3x-plan';
     stripEditing(out, prefix);
+    if (!opts.images) out.querySelector(`.${prefix}-layer-images`)?.remove();
     out.setAttribute('width', `${size.width}mm`);
     out.setAttribute('height', `${size.height}mm`);
     out.setAttribute('viewBox', `0 0 ${W} ${H}`);

@@ -101,6 +101,7 @@ export class H3xDocument {
       dimensions: {},
       levelMarks: {},
       texts: {},
+      images: {},
     };
     return new H3xDocument(
       {
@@ -150,6 +151,7 @@ export class H3xDocument {
       (f as { dimensions?: Floor['dimensions'] }).dimensions ??= {};
       (f as { levelMarks?: Floor['levelMarks'] }).levelMarks ??= {};
       (f as { texts?: Floor['texts'] }).texts ??= {};
+      (f as { images?: Floor['images'] }).images ??= {};
       const roofIssues = Object.values(f.roofs).flatMap(validateRoofParams);
       if (roofIssues.length > 0) throw new H3xValidationError(roofIssues);
       for (const [id, o] of Object.entries(f.openings)) {

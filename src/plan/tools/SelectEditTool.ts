@@ -3,6 +3,7 @@ import {
   dropNode,
   moveAxis,
   setDimensionOffset,
+  updateImage,
   updateLevelMark,
   updateText,
   moveColumn,
@@ -104,7 +105,8 @@ interface Gesture {
     | 'axisEnd'
     | 'dimension'
     | 'levelMark'
-    | 'text';
+    | 'text'
+    | 'image';
   id: Id;
   /** Wall drags: unit left normal at gesture start. */
   normal: Vec2;
@@ -159,6 +161,7 @@ type Selectable =
   | 'dimension'
   | 'levelMark'
   | 'text'
+  | 'image'
   | 'opening'
   | 'item';
 /** |normal component| above which a wall counts as moving along that axis (push / pull guides). */
@@ -175,6 +178,7 @@ const SELECTABLE: ReadonlySet<string> = new Set<Selectable>([
   'dimension',
   'levelMark',
   'text',
+  'image',
   'opening',
   'item',
 ]);
@@ -269,6 +273,7 @@ export class SelectEditTool implements Tool {
       kind === 'dimension' ||
       kind === 'levelMark' ||
       kind === 'text' ||
+      kind === 'image' ||
       kind === 'wallLength'
     );
   }
@@ -436,8 +441,13 @@ export class SelectEditTool implements Tool {
       this.gesture = { ...this.blankGesture('group', ''), objects: ctx.plan.selectionObjects() };
       return;
     }
-    if (t?.kind === 'levelMark' || t?.kind === 'text') {
-      const a = t.kind === 'levelMark' ? floor.levelMarks[t.id] : floor.texts[t.id];
+    if (t?.kind === 'levelMark' || t?.kind === 'text' || t?.kind === 'image') {
+      const a =
+        t.kind === 'levelMark'
+          ? floor.levelMarks[t.id]
+          : t.kind === 'text'
+            ? floor.texts[t.id]
+            : floor.images[t.id];
       if (!a) return;
       this.gesture = { ...this.blankGesture(t.kind, t.id), start: { x: a.x, y: a.y } };
       ctx.plan.select({ kind: t.kind, id: t.id });
@@ -570,8 +580,9 @@ export class SelectEditTool implements Tool {
     else if (g.kind === 'group') this.stepGroup(g, e.plan, free);
     else if (g.kind === 'axis' || g.kind === 'axisEnd') this.stepAxis(g, e.plan, free);
     else if (g.kind === 'dimension') this.stepDimension(g, e.plan, free);
-    else if (g.kind === 'levelMark' || g.kind === 'text') this.stepAnnotation(g, e.plan, free);
-    else if (g.kind === 'node') this.stepNode(g, e.plan, free);
+    else if (g.kind === 'levelMark' || g.kind === 'text' || g.kind === 'image') {
+      this.stepAnnotation(g, e.plan, free);
+    } else if (g.kind === 'node') this.stepNode(g, e.plan, free);
     else if (g.kind === 'column') this.stepColumn(g, e.plan, free);
     else if (g.kind === 'stair') this.stepStair(g, e.plan, free);
     else if (g.kind === 'roofVertex') this.stepRoofVertex(g, e.plan, free);
@@ -702,7 +713,12 @@ export class SelectEditTool implements Tool {
     const ctx = this.ctx!;
     const r = ctx.snapDraw(add(g.start, sub(p, this.press!.plan)), undefined, free);
     const at = { x: r.point.x, y: r.point.y };
-    const cmd = g.kind === 'levelMark' ? updateLevelMark(g.id, at) : updateText(g.id, at);
+    const cmd =
+      g.kind === 'levelMark'
+        ? updateLevelMark(g.id, at)
+        : g.kind === 'text'
+          ? updateText(g.id, at)
+          : updateImage(g.id, at);
     const ok = this.run(cmd, g.key);
     ctx.showGuides(ok ? r.guides : [], ok ? r.marks : []);
   }

@@ -2,6 +2,7 @@ import type {
   Column,
   Dimension,
   Floor,
+  FloorImage,
   GridAxis,
   Id,
   Item,
@@ -129,7 +130,8 @@ export type KindEntity =
   | { kind: 'axis'; entity: GridAxis }
   | { kind: 'dimension'; entity: Dimension }
   | { kind: 'levelMark'; entity: LevelMark }
-  | { kind: 'text'; entity: TextNote };
+  | { kind: 'text'; entity: TextNote }
+  | { kind: 'image'; entity: FloorImage };
 
 /** The `<g>` of one entity with the (empty) children its updater fills in. */
 export function createEntityElement(kind: PlanKind, id: Id, prefix: string): SVGGElement {
@@ -154,6 +156,9 @@ export function createEntityElement(kind: PlanKind, id: Id, prefix: string): SVG
       break;
     case 'text':
       g.append(svgEl('text'));
+      break;
+    case 'image':
+      g.append(svgEl('image', { preserveAspectRatio: 'none' }), svgEl('rect', NON_SCALING));
       break;
     case 'axis':
       g.append(
@@ -252,6 +257,23 @@ export function updateEntityElement(g: SVGGElement, e: KindEntity, ctx: RenderCo
       setAttr(line!, 'd', `M${s.line[0].x},${s.line[0].y}L${s.line[1].x},${s.line[1].y}`);
       setAttr(text!, 'transform', screenSpaceTransform(ctx.view, s.labelAt));
       setText(text!, s.text);
+      return;
+    }
+    case 'image': {
+      const im = e.entity;
+      setAttr(first, 'href', im.href);
+      setAttr(first, 'x', String(-im.width / 2));
+      setAttr(first, 'y', String(-im.height / 2));
+      setAttr(first, 'width', String(im.width));
+      setAttr(first, 'height', String(im.height));
+      setAttr(first, 'opacity', String(im.opacity));
+      setAttr(first, 'transform', textTransform(im));
+      const frame = g.children[1]!;
+      setAttr(frame, 'x', String(-im.width / 2));
+      setAttr(frame, 'y', String(-im.height / 2));
+      setAttr(frame, 'width', String(im.width));
+      setAttr(frame, 'height', String(im.height));
+      setAttr(frame, 'transform', textTransform(im));
       return;
     }
     case 'text': {

@@ -273,6 +273,19 @@
         <option>A2</option>
         <option>A1</option>
       </select>
+      <label title="Ảnh nền để vẽ đè (bản vẽ cũ, ảnh chụp)"
+        >Ảnh nền <input id="file-image" type="file" accept="image/*" style="width: 7em"
+      /></label>
+      <button id="btn-image-scale">Tỉ lệ ảnh</button>
+      <input
+        id="num-image-distance"
+        type="number"
+        value="4"
+        step="0.01"
+        style="width: 4em"
+        title="Khoảng cách thật (m) giữa 2 điểm"
+      />
+      <button id="btn-image-lock">Khóa / mở ảnh</button>
       <button id="btn-export-svg">Xuất SVG</button>
       <button id="btn-export-png">Xuất PNG</button>
       <button id="btn-export-print">In / PDF</button>

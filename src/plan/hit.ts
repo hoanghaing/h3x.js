@@ -18,7 +18,7 @@ import { openingShape, type OpeningShape } from './openings';
 import { roofHit } from './roofs';
 import { axisBubbles } from './render';
 import { manualDimensionShape } from './dimensions';
-import { levelMarkHit, textHit } from './annotations';
+import { imageHit, levelMarkHit, textHit } from './annotations';
 import { AXIS_BUBBLE_PX } from './style';
 import { columnShape, inRoomShape, itemFootprint, wallOutline } from './shapes';
 import type { PlanKind, Rect, ScreenPoint } from './types';
@@ -230,6 +230,12 @@ export function hitTest(scene: HitScene, s: ScreenPoint): HitTarget {
   for (let i = 0; i < pts.length; i++) {
     const cp = closestPointOnSegment(p, pts[i]!, pts[(i + 1) % pts.length]!).point;
     if (Math.hypot(cp.x - p.x, cp.y - p.y) <= reach) return { kind: 'site', id: 'site' };
+  }
+
+  // Reference images are picked last, where nothing else is, and never when locked.
+  const images = Object.values(floor.images ?? {}).filter((im) => !im.locked);
+  for (let i = images.length - 1; i >= 0; i--) {
+    if (imageHit(images[i]!, p)) return { kind: 'image', id: images[i]!.id };
   }
 
   return null;

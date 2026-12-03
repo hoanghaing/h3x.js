@@ -18,6 +18,7 @@ const LAYERS = [
   'grid',
   'site',
   'rooms',
+  'images',
   'axes',
   'stairs',
   'walls',

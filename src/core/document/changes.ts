@@ -3,6 +3,7 @@ import type {
   Dimension,
   EntityKind,
   Floor,
+  FloorImage,
   FloorProps,
   GridAxis,
   Id,
@@ -37,6 +38,7 @@ interface EntityByKind {
   dimension: Dimension;
   levelMark: LevelMark;
   text: TextNote;
+  image: FloorImage;
   meta: ProjectMeta;
   site: Site;
   axis: GridAxis;
@@ -88,6 +90,7 @@ const COLLECTION = {
   dimension: 'dimensions',
   levelMark: 'levelMarks',
   text: 'texts',
+  image: 'images',
 } as const;
 
 const byLevel = (a: Floor, b: Floor): number => a.level - b.level;
@@ -115,6 +118,7 @@ function putFloor(project: Project, id: Id, snap: FloorProps | null): void {
       dimensions: {},
       levelMarks: {},
       texts: {},
+      images: {},
     });
   }
   project.floors.sort(byLevel); // stable: equal levels keep their order

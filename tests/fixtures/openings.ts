@@ -37,6 +37,7 @@ export function openingFloor(
     dimensions: {},
     levelMarks: {},
     texts: {},
+    images: {},
   };
 }
 

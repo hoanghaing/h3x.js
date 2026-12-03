@@ -32,6 +32,7 @@ function floorOf(
     dimensions: {},
     levelMarks: {},
     texts: {},
+    images: {},
   };
 }
 

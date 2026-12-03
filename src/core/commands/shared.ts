@@ -32,7 +32,8 @@ export function assertFreeId(ctx: Pick<CommandContext, 'floor'>, id: Id): void {
     f.roofs[id] ||
     f.dimensions?.[id] ||
     f.levelMarks?.[id] ||
-    f.texts?.[id]
+    f.texts?.[id] ||
+    f.images?.[id]
   ) {
     throw fail('duplicate-id', [id], 'Id ' + id + ' already exists in the floor');
   }

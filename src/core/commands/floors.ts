@@ -124,6 +124,7 @@ export function addFloor(opts: {
         dimensions: {},
         levelMarks: {},
         texts: {},
+        images: {},
       };
       for (const r of detectRooms(tmp)) {
         const id = createId();
@@ -156,6 +157,7 @@ export function removeFloor(floorId: Id): Command {
           | 'dimension'
           | 'levelMark'
           | 'text'
+          | 'image'
           | 'room'
           | 'item'
           | 'opening'
@@ -173,6 +175,7 @@ export function removeFloor(floorId: Id): Command {
       drop('dimension', floor.dimensions);
       drop('levelMark', floor.levelMarks);
       drop('text', floor.texts);
+      drop('image', floor.images);
       drop('room', floor.rooms);
       drop('item', floor.items);
       drop('opening', floor.openings);

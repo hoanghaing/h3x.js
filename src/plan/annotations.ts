@@ -1,4 +1,4 @@
-import type { Floor, LevelMark, TextNote, Vec2 } from '../core';
+import type { Floor, FloorImage, LevelMark, TextNote, Vec2 } from '../core';
 import { levelLabel, levelValue } from '../core';
 import type { View } from './view';
 
@@ -45,8 +45,18 @@ export function levelMarkHit(m: LevelMark, p: Vec2, view: View, reachPx = 10): b
   return dx >= -TRI_HALF_PX && dx <= LINE_PX && dy >= 0 && dy <= TRI_HEIGHT_PX + 14;
 }
 
+/** Whether `p` lies inside an image's (rotated) rectangle. */
+export function imageHit(im: FloorImage, p: Vec2): boolean {
+  const a = (-im.rotation * Math.PI) / 180;
+  const dx = p.x - im.x;
+  const dy = p.y - im.y;
+  const u = dx * Math.cos(a) - dy * Math.sin(a);
+  const v = dx * Math.sin(a) + dy * Math.cos(a);
+  return Math.abs(u) <= im.width / 2 && Math.abs(v) <= im.height / 2;
+}
+
 /** SVG transform drawing a text note upright at its point, rotated counter-clockwise, in plan units. */
-export function textTransform(t: TextNote): string {
+export function textTransform(t: Pick<TextNote, 'x' | 'y' | 'rotation'>): string {
   const base = `matrix(1,0,0,-1,${t.x},${t.y})`;
   return t.rotation ? `${base} rotate(${-t.rotation})` : base;
 }
