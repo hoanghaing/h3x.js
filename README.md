@@ -502,6 +502,14 @@ presets)` in the core: boxes and cylinders inside the footprint, floor items fro
   (`wood`, `fabric`, `porcelain`, `metal`, `plastic`, `light`). Materials come from
   `MaterialLibrary.item(role)`; the light role glows and casts no shadow. A preset without a
   symbol is drawn as one box of its size.
+- **GLB models.** When an item's preset names a model (`assets.model`, a URL or `asset:<id>`),
+  the scene loads it once per URL (`new H3xScene(doc, { loadModel? })`, default `loadGlb`), shows
+  the procedural meshes meanwhile, then draws a copy fitted to the item's box
+  (`h3x-item-<id>-model`; glTF convention: +Y up, front +Z; `fit` stretch or uniform). Its meshes
+  carry the item's `userData` and are what `getItemMeshes` returns. A model that fails keeps the
+  procedural item and is reported once per preset through `scene.onAssetError(({ preset, ref,
+error }) => ...)`. `measureModel(urlOrBytes)` gives `{ w, d, h }` to propose an uploaded
+  model's footprint; `fitModel` and `itemBox` (core) are exported too.
 - **Editing doors and windows in 3D.** `new H3xViewer(el, scene, { editing: true })` lets the
   pointer select, place and drag openings of the active floor (default off: the pointer only
   orbits). Presses on other floors or on anything else orbit as usual, and the orbit is

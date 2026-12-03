@@ -25,6 +25,7 @@ export * from './site';
 export * from './materials';
 
 export * from './scene';
+export { fitModel, loadGlb, measureModel, type ModelLoader } from './models';
 
 export * from './gizmo';
 

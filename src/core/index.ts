@@ -51,7 +51,7 @@ export { addItem, moveItem, removeItem } from './commands/objects';
 export { addAsset, removeAsset, removePreset, setPreset } from './commands/assets';
 export { ASSET_MIMES, ASSET_PREFIX, assetIdOf, resolveAssetUrl } from './assets/resolve';
 export { embedAssets } from './assets/embed';
-export { itemSolids, type ItemRole, type ItemSolid } from './items/solids';
+export { itemBox, itemSolids, type ItemBox, type ItemRole, type ItemSolid } from './items/solids';
 export type { NewItem } from './commands/objects';
 export {
   openingParams,
