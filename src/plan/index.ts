@@ -41,6 +41,7 @@ export { DrawWallTool, type DrawWallToolOptions, type WallReference } from './to
 export { DrawSiteTool } from './tools/DrawSiteTool';
 export { ColumnTool, type ColumnToolOptions } from './tools/ColumnTool';
 export { AxisTool, nextAxisNumber } from './tools/AxisTool';
+export { DimensionTool, endFromSnap } from './tools/DimensionTool';
 export { RoofTool, type RoofToolOptions } from './tools/RoofTool';
 export { StairTool, type StairToolOptions } from './tools/StairTool';
 export { OpeningTool, type OpeningToolOptions } from './tools/OpeningTool';

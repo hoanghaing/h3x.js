@@ -69,7 +69,7 @@ export type DrawSnapTarget =
   | { kind: 'wall'; id: Id }
   | { kind: 'site-vertex' }
   | { kind: 'site-edge' }
-  | { kind: 'axis-cross' }
+  | { kind: 'axis-cross'; ids: [Id, Id] }
   | { kind: 'axis'; id: Id }
   | { kind: 'free' };
 
@@ -292,15 +292,17 @@ export function snapDraw(
   if (edgeHit) return { point: edgeHit.at, guides: [], target: { kind: 'site-edge' } };
 
   const axes = opts.axes ?? [];
-  let cross: { d: number; at: Vec2 } | undefined;
+  let cross: { d: number; at: Vec2; ids: [Id, Id] } | undefined;
   for (let i = 0; i < axes.length; i++) {
     for (let j = i + 1; j < axes.length; j++) {
       const at = segmentCrossing(axes[i]!, axes[j]!);
       const d = at ? Math.hypot(at.x - p.x, at.y - p.y) : Infinity;
-      if (at && d <= opts.reach && (!cross || d < cross.d)) cross = { d, at };
+      if (at && d <= opts.reach && (!cross || d < cross.d)) {
+        cross = { d, at, ids: [axes[i]!.id, axes[j]!.id] };
+      }
     }
   }
-  if (cross) return { point: cross.at, guides: [], target: { kind: 'axis-cross' } };
+  if (cross) return { point: cross.at, guides: [], target: { kind: 'axis-cross', ids: cross.ids } };
   let onAxis: { d: number; at: Vec2; id: Id } | undefined;
   for (const x of axes) {
     const { point } = closestPointOnSegment(p, x.a, x.b);

@@ -314,7 +314,7 @@ describe('snapDraw to axes', () => {
   it('snaps to an axis crossing', () => {
     const r = snapDraw({ x: 10.05, y: 2.04 }, floor, o);
     expect(r.point).toEqual({ x: 10, y: 2 });
-    expect(r.target).toEqual({ kind: 'axis-cross' });
+    expect(r.target).toEqual({ kind: 'axis-cross', ids: ['x1', 'xA'] });
   });
 
   it('projects onto a nearby axis line', () => {
