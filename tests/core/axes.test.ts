@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { H3xDocument } from '../../src/core/document/H3xDocument';
-import { addAxis, moveAxis, removeAxis, renameAxis } from '../../src/core/commands/axes';
+import {
+  addAxis,
+  axisLetter,
+  createAxisGrid,
+  moveAxis,
+  removeAxis,
+  renameAxis,
+} from '../../src/core/commands/axes';
 import { addFloor, addColumn } from '../../src/core';
 import type { H3xValidationError } from '../../src/core/errors';
 import type { EntityChange } from '../../src/core/document/changes';
@@ -101,5 +108,67 @@ describe('axis commands', () => {
     expect(doc.project.axes?.[a.createdId]?.label).toBe('1');
     doc.execute(moveAxis(a.createdId, { x: 1, y: -1 }, { x: 1, y: 6 }));
     expect(doc.project.axes?.[a.createdId]?.a.x).toBe(1);
+  });
+});
+
+describe('axis grid helper', () => {
+  it('axisLetter skips I and O, then doubles', () => {
+    expect([0, 7, 8, 13, 23, 24, 25].map(axisLetter)).toEqual([
+      'A',
+      'H',
+      'J',
+      'P',
+      'Z',
+      'AA',
+      'AB',
+    ]);
+  });
+
+  const byLabel = (
+    doc: H3xDocument,
+  ): Record<string, { a: { x: number; y: number }; b: { x: number; y: number } }> =>
+    Object.fromEntries(Object.values(doc.project.axes ?? {}).map((x) => [x.label, x]));
+
+  it('builds numbered and lettered axes with 1 m overhang, one undo step', () => {
+    const doc = mk();
+    doc.execute(createAxisGrid({ origin: { x: 0, y: 0 }, xSpacings: [4, 3], ySpacings: [5] }));
+    const m = byLabel(doc);
+    expect(Object.keys(m).sort()).toEqual(['1', '2', '3', 'A', 'B']);
+    expect(m['1']).toMatchObject({ a: { x: 0, y: -1 }, b: { x: 0, y: 6 } });
+    expect(m['2']).toMatchObject({ a: { x: 4, y: -1 }, b: { x: 4, y: 6 } });
+    expect(m['3']).toMatchObject({ a: { x: 7, y: -1 }, b: { x: 7, y: 6 } });
+    expect(m['A']).toMatchObject({ a: { x: -1, y: 0 }, b: { x: 8, y: 0 } });
+    expect(m['B']).toMatchObject({ a: { x: -1, y: 5 }, b: { x: 8, y: 5 } });
+    doc.undo();
+    expect(doc.project.axes).toBeUndefined();
+  });
+
+  it('rotates about the origin', () => {
+    const doc = mk();
+    doc.execute(
+      createAxisGrid({ origin: { x: 1, y: 1 }, angle: Math.PI / 2, xSpacings: [4], ySpacings: [] }),
+    );
+    const m = byLabel(doc);
+    expect(m['2']!.a.x).toBeCloseTo(2);
+    expect(m['2']!.a.y).toBeCloseTo(5);
+    expect(m['2']!.b.x).toBeCloseTo(0);
+  });
+
+  it('continues after existing labels', () => {
+    const doc = mk();
+    doc.execute(addAxis('1', { x: 20, y: 0 }, { x: 20, y: 5 }));
+    doc.execute(addAxis('A', { x: 20, y: 9 }, { x: 25, y: 9 }));
+    doc.execute(createAxisGrid({ origin: { x: 0, y: 0 }, xSpacings: [4], ySpacings: [4] }));
+    expect(Object.keys(byLabel(doc)).sort()).toEqual(['1', '2', '3', 'A', 'B', 'C']);
+  });
+
+  it('rejects bad spacings', () => {
+    const doc = mk();
+    const g = (x: number[], y: number[]) => () =>
+      doc.execute(createAxisGrid({ origin: { x: 0, y: 0 }, xSpacings: x, ySpacings: y }));
+    expect(code(g([4, 0], [3]))).toBe('axis-invalid');
+    expect(code(g([-1], []))).toBe('axis-invalid');
+    expect(code(g([], []))).toBe('axis-invalid');
+    expect(code(g([NaN], []))).toBe('axis-invalid');
   });
 });
