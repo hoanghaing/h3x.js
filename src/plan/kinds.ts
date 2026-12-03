@@ -1,4 +1,4 @@
-import type { Floor, Id, RoofGeometry, Site } from '../core';
+import type { Floor, GridAxis, Id, RoofGeometry, Site } from '../core';
 import type { PlanKind, Rect } from './types';
 import type { OpeningShape } from './openings';
 
@@ -6,6 +6,7 @@ import type { OpeningShape } from './openings';
 export const LAYERS = [
   'grid',
   'site',
+  'axes',
   'rooms',
   'stairs',
   'walls',
@@ -30,6 +31,7 @@ export const LAYER_OF: Record<PlanKind, LayerName> = {
   stair: 'stairs',
   roof: 'roofs',
   site: 'site',
+  axis: 'axes',
 };
 export const KINDS = Object.keys(LAYER_OF) as PlanKind[];
 
@@ -43,17 +45,19 @@ export const COLLECTION = {
   column: 'columns',
   stair: 'stairs',
   roof: 'roofs',
-} as const satisfies Record<Exclude<PlanKind, 'site'>, keyof Floor>;
+} as const satisfies Record<Exclude<PlanKind, 'site' | 'axis'>, keyof Floor>;
 
 export const isPlanKind = (kind: string): kind is PlanKind => kind in LAYER_OF;
 
-/** The entities of one kind by id; the site is the single entity `site`. */
+/** The entities of one kind by id; the site is the single entity `site`; axes are project-level. */
 export function entitiesOf(
   kind: PlanKind,
   floor: Readonly<Floor>,
   site: Readonly<Site> | undefined,
+  axes?: Readonly<Record<Id, GridAxis>>,
 ): Readonly<Record<Id, unknown>> {
   if (kind === 'site') return site ? { site } : {};
+  if (kind === 'axis') return axes ?? {};
   return floor[COLLECTION[kind]] as Record<Id, unknown>;
 }
 

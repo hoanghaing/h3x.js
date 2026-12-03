@@ -19,6 +19,7 @@ import { isProjectLevel } from '../core/document/changes';
 import { Emitter } from '../core/document/emitter';
 import {
   isWarningIssue,
+  removeAxis,
   removeColumn,
   removeItem,
   removeNode,
@@ -175,7 +176,8 @@ export interface OpeningEditRequest {
 }
 
 /** The floor a change is on; undefined for the (project-level) site. */
-const floorOf = (c: EntityChange): Id | undefined => (isProjectLevel(c.kind) ? undefined : c.floorId);
+const floorOf = (c: EntityChange): Id | undefined =>
+  isProjectLevel(c.kind) ? undefined : c.floorId;
 
 const issueKey = (list: Issue[]): string =>
   list.map((i) => `${i.code}:${[...i.ids].join(',')}`).join('|');
@@ -362,6 +364,7 @@ export class H3xPlan {
       dimensions: [...this.dom.dimensionRects].map(([wallId, rect]) => ({ wallId, rect })),
       presets: this.presets,
       site: this.doc.project.site,
+      axes: this.doc.project.axes,
       stairRise: this.stairRise(),
       roofsVisible: this._roofsVisible,
       roofGeometry: this.dom.roofGeometry,
@@ -671,7 +674,7 @@ export class H3xPlan {
   }
 
   /**
-   * Deletes the selected node, wall, column, stair, roof, opening, item or site (one undo step) and clears the
+   * Deletes the selected node, wall, column, stair, roof, opening, item, site or axis (one undo step) and clears the
    * selection. Returns false when nothing deletable is selected or the edit is rejected (the
    * rejection is reported as for any edit). Tools call it for Delete / Backspace; editors can
    * call it from a button.
@@ -698,7 +701,9 @@ export class H3xPlan {
                       ? removeItem(sel.id)
                       : sel.kind === 'site'
                         ? setSite(null)
-                        : null;
+                        : sel.kind === 'axis'
+                          ? removeAxis(sel.id)
+                          : null;
     if (!cmd) return false;
     const res = this.doc.tryExecute(cmd);
     if (!res.ok) {
@@ -916,7 +921,7 @@ export class H3xPlan {
     }
     if (scaleChanged) {
       // Screen-space children (labels, handles) are counter-scaled.
-      for (const kind of ['node', 'room', 'stair', 'roof'] as const) {
+      for (const kind of ['node', 'room', 'stair', 'roof', 'axis'] as const) {
         for (const id of this.dom.elements[kind].keys()) this.syncEntity(kind, id);
       }
       this.refreshUnderlay(); // stair labels below
@@ -988,7 +993,7 @@ export class H3xPlan {
     this.joins = computeJoins(this.doc.floor);
     const floor = this.doc.floor;
     for (const kind of KINDS) {
-      const coll = entitiesOf(kind, floor, this.doc.project.site);
+      const coll = entitiesOf(kind, floor, this.doc.project.site, this.doc.project.axes);
       for (const id of [...this.dom.elements[kind].keys()])
         if (!coll[id]) this.syncEntity(kind, id);
       for (const id of Object.keys(coll)) this.syncEntity(kind, id);
@@ -1097,6 +1102,7 @@ export class H3xPlan {
       corners: this.joins.corners,
       presets: this.presets,
       site: this.doc.project.site,
+      axes: this.doc.project.axes,
       prefix: this.prefix,
       roofGeometry: this.dom.roofGeometry,
       openingShapes: this.dom.openingShapes,

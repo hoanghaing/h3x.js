@@ -2,6 +2,8 @@
 export const DIMENSION_FONT_PX = 12;
 /** Radius (px) of a node handle. */
 export const NODE_RADIUS_PX = 5;
+/** Radius (px) of the label bubble at each end of an axis. */
+export const AXIS_BUBBLE_PX = 9;
 
 /** Fill token of walls lower than the storey height (parapets). */
 export const WALL_LOW_FILL = '#a8a29e';
@@ -65,6 +67,10 @@ ${p} .${prefix}-roof .${prefix}-roof-hatch { stroke: #0e7490; }
 ${p} .${prefix}-roof-label { fill: #92400e; font-size: 10px; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: #fafaf9; stroke-width: 3px; }
 ${p} .${prefix}-roof.${prefix}-selected path, ${p} .${prefix}-roof.${prefix}-selected polygon { stroke: #2563eb; }
 ${p} .${prefix}-roof.${prefix}-invalid path, ${p} .${prefix}-roof.${prefix}-rejected path { stroke: #dc2626; }
+${p} .${prefix}-axis path { fill: none; stroke: #a8a29e; stroke-width: 1; stroke-dasharray: 12 3 2 3; }
+${p} .${prefix}-axis circle { fill: #fafaf9; stroke: #57534e; stroke-width: 1; }
+${p} .${prefix}-axis text { fill: #292524; font-size: 10px; text-anchor: middle; dominant-baseline: central; }
+${p} .${prefix}-axis.${prefix}-selected path { stroke: #2563eb; }
 ${p} .${prefix}-site polygon { fill: none; stroke: #78716c; stroke-width: 1.5; stroke-dasharray: 8 4; }
 ${p} .${prefix}-item polygon { fill: none; stroke: #78716c; stroke-width: 1; }
 ${p} .${prefix}-dimension path { fill: none; stroke: #2563eb; stroke-width: 1; }

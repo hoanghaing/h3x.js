@@ -1,6 +1,7 @@
 import {
   GEOM_TOL,
   dropNode,
+  moveAxis,
   moveColumn,
   moveNode,
   moveWall,
@@ -20,6 +21,7 @@ import {
   type ObjectSet,
   type Opening,
   type PlacementGuide,
+  type GridAxis,
   type Roof,
   type RoofEdge,
   type Stair,
@@ -94,7 +96,9 @@ interface Gesture {
     | 'opening'
     | 'openingResize'
     | 'group'
-    | 'box';
+    | 'box'
+    | 'axis'
+    | 'axisEnd';
   id: Id;
   /** Wall drags: unit left normal at gesture start. */
   normal: Vec2;
@@ -122,6 +126,9 @@ interface Gesture {
   host?: Id;
   /** Group drags: the selection being moved. */
   objects?: ObjectSet;
+  /** Axis drags: the axis at gesture start; end drags: the end being moved. */
+  axis?: GridAxis;
+  axisEnd?: 'a' | 'b';
 }
 
 const SNAP_RADIUS_PX = 8;
@@ -135,7 +142,8 @@ const ARROWS: Record<string, Vec2> = {
   ArrowDown: { x: 0, y: -1 },
 };
 
-type Selectable = 'node' | 'wall' | 'column' | 'stair' | 'roof' | 'site' | 'opening' | 'item';
+type Selectable =
+  'node' | 'wall' | 'column' | 'stair' | 'roof' | 'site' | 'axis' | 'opening' | 'item';
 /** |normal component| above which a wall counts as moving along that axis (push / pull guides). */
 const AXIS_PARALLEL = 1 - 1e-9;
 
@@ -146,6 +154,7 @@ const SELECTABLE: ReadonlySet<string> = new Set<Selectable>([
   'stair',
   'roof',
   'site',
+  'axis',
   'opening',
   'item',
 ]);
@@ -235,6 +244,8 @@ export class SelectEditTool implements Tool {
       kind === 'stair' ||
       kind === 'opening' ||
       kind === 'item' ||
+      kind === 'axis' ||
+      kind === 'axisEnd' ||
       kind === 'dimension'
     );
   }
@@ -282,6 +293,7 @@ export class SelectEditTool implements Tool {
     const pick = (sel: { kind: Selectable; id: Id }): void =>
       press.toggle ? plan.toggleSelection(sel) : plan.select(sel);
     if (t?.kind === 'openingHandle') pick({ kind: 'opening', id: t.id });
+    else if (t?.kind === 'axisEnd') pick({ kind: 'axis', id: t.id });
     else if (t && selectable(t.kind)) pick({ kind: t.kind, id: t.id });
     else if (t?.kind !== 'dimension' && !press.toggle) plan.select(null);
   }
@@ -399,6 +411,17 @@ export class SelectEditTool implements Tool {
       this.gesture = { ...this.blankGesture('group', ''), objects: ctx.plan.selectionObjects() };
       return;
     }
+    if (t?.kind === 'axis' || t?.kind === 'axisEnd') {
+      const x = ctx.doc.project.axes?.[t.id];
+      if (!x) return;
+      this.gesture = {
+        ...this.blankGesture(t.kind, t.id),
+        axis: structuredClone(x),
+        ...(t.kind === 'axisEnd' ? { axisEnd: t.end } : {}),
+      };
+      ctx.plan.select({ kind: 'axis', id: t.id });
+      return;
+    }
     if (t?.kind === 'opening' || t?.kind === 'openingHandle') {
       const o = floor.openings[t.id];
       const x = o ? alongWall(floor, o, press.plan) : NaN;
@@ -467,8 +490,8 @@ export class SelectEditTool implements Tool {
     if (kind === 'node') ctx.setDragging(id);
   }
 
-  /** A gesture with no target entity (box, group). */
-  private blankGesture(kind: 'box' | 'group', id: Id): Gesture {
+  /** A gesture with no entity-specific start state (box, group, axis). */
+  private blankGesture(kind: 'box' | 'group' | 'axis' | 'axisEnd', id: Id): Gesture {
     return {
       key: `plan-drag-${++this.gestureCount}`,
       kind,
@@ -506,6 +529,7 @@ export class SelectEditTool implements Tool {
     const free = (e.native as MouseEvent).altKey;
     if (g.kind === 'box') this.stepBox(g, e.plan);
     else if (g.kind === 'group') this.stepGroup(g, e.plan, free);
+    else if (g.kind === 'axis' || g.kind === 'axisEnd') this.stepAxis(g, e.plan, free);
     else if (g.kind === 'node') this.stepNode(g, e.plan, free);
     else if (g.kind === 'column') this.stepColumn(g, e.plan, free);
     else if (g.kind === 'stair') this.stepStair(g, e.plan, free);
@@ -630,6 +654,27 @@ export class SelectEditTool implements Tool {
     }
     const okMove = this.run(moveNode(g.id, r.point), g.key, true);
     ctx.showGuides(okMove ? r.guides : [], okMove ? r.marks : []);
+  }
+
+  /** Moves the whole axis (its end a snapped, b following) or, from a bubble, one end. */
+  private stepAxis(g: Gesture, p: Vec2, free: boolean): void {
+    const ctx = this.ctx!;
+    const x0 = g.axis!;
+    const delta = sub(p, this.press!.plan);
+    let a: Vec2;
+    let b: Vec2;
+    let r;
+    if (g.axisEnd) {
+      r = ctx.snapDraw(add(x0[g.axisEnd], delta), undefined, free);
+      a = g.axisEnd === 'a' ? r.point : x0.a;
+      b = g.axisEnd === 'b' ? r.point : x0.b;
+    } else {
+      r = ctx.snapDraw(add(x0.a, delta), undefined, free);
+      a = r.point;
+      b = add(x0.b, sub(r.point, x0.a));
+    }
+    const ok = this.run(moveAxis(g.id, { x: a.x, y: a.y }, { x: b.x, y: b.y }), g.key);
+    ctx.showGuides(ok ? r.guides : [], ok ? r.marks : []);
   }
 
   private stepColumn(g: Gesture, p: Vec2, free: boolean): void {
