@@ -70,11 +70,10 @@ describe('annotations in group selections', () => {
     expect(doc.floor.texts.tx).toBeDefined();
   });
 
-  it('arrow keys nudge a single axis, dimension, level mark, text or image', () => {
+  it('arrow keys nudge a single axis, level mark, text or image', () => {
     const { plan, doc } = planOf();
     for (const [kind, id] of [
       ['axis', 'ax'],
-      ['dimension', 'dm'],
       ['levelMark', 'lm'],
       ['text', 'tx'],
       ['image', 'im'],
@@ -83,9 +82,19 @@ describe('annotations in group selections', () => {
       key(plan, 'ArrowRight');
     }
     expect(doc.project.axes!.ax!.a.x).toBeGreaterThan(6);
-    expect(doc.floor.dimensions.dm!.a.x).toBeGreaterThan(0);
     expect(doc.floor.levelMarks.lm!.x).toBeGreaterThan(1);
     expect(doc.floor.texts.tx!.x).toBeGreaterThan(2);
     expect(doc.floor.images.im!.x).toBeGreaterThan(9);
+  });
+
+  it('arrows move a single anchored dimension line without losing its anchors', () => {
+    const { plan, doc } = planOf();
+    doc.execute(addDimension({ x: 0, y: 0, node: 'n1' }, { x: 4, y: 0, node: 'n2' }, -1, 'da'));
+    plan.select({ kind: 'dimension', id: 'da' });
+    key(plan, 'ArrowDown');
+    const d = doc.floor.dimensions.da!;
+    expect(d.a.node).toBe('n1');
+    expect(d.b.node).toBe('n2');
+    expect(d.offset).toBeLessThan(-1);
   });
 });

@@ -135,6 +135,7 @@ export function hitTest(scene: HitScene, s: ScreenPoint): HitTarget {
   }
   for (const d of Object.values(floor.dimensions ?? {})) {
     const shape = manualDimensionShape(d, view);
+    if (!shape.path) continue; // drawn as nothing while its ends meet
     const cp = closestPointOnSegment(p, shape.line[0], shape.line[1]).point;
     const nearLine = Math.hypot(cp.x - p.x, cp.y - p.y) * view.scale <= WALL_TOLERANCE_PX;
     const nearText =

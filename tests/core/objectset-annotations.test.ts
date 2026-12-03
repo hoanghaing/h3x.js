@@ -87,4 +87,19 @@ describe('object sets with annotations', () => {
     doc.execute(setLocked({ images: ['im'] }, true));
     expect(doc.floor.images.im!.locked).toBe(true);
   });
+
+  it('a mirror keeps the dimension line on the same side of what it measures', () => {
+    const doc = mk();
+    doc.execute(
+      transformObjects(
+        { dimensions: ['dm'] },
+        { kind: 'mirror', a: { x: 10, y: -5 }, b: { x: 10, y: 5 } },
+      ),
+    );
+    const d = doc.floor.dimensions.dm!;
+    // measured y = -1, line was at y = -2 (below); after mirroring across x = 10 it is still below
+    const n = { x: -(d.b.y - d.a.y), y: d.b.x - d.a.x };
+    const len = Math.hypot(n.x, n.y);
+    expect(d.a.y + (n.y / len) * d.offset).toBeCloseTo(-2);
+  });
 });

@@ -1,4 +1,5 @@
 import type { Dimension, Floor, Id, Vec2 } from '../core';
+import { MIN_DIMENSION_LENGTH } from '../core/constants';
 import { add, dot, leftNormal, normalize, scale, sub } from '../core/geometry/vec';
 import type { Selection } from './types';
 import type { View } from './view';
@@ -93,6 +94,11 @@ const seg = (p: Vec2, q: Vec2): string => `M${p.x},${p.y}L${q.x},${q.y}`;
 /** How a manual dimension is drawn at `view`'s scale. */
 export function manualDimensionShape(d: Dimension, view: View): ManualDimensionShape {
   const delta = sub(d.b, d.a);
+  if (Math.hypot(delta.x, delta.y) < MIN_DIMENSION_LENGTH) {
+    // Its ends met (anchors moved together): nothing to draw until they part again.
+    const p = { x: d.a.x, y: d.a.y };
+    return { line: [p, p], path: '', ext: '', text: '', at: p, angle: 0 };
+  }
   const dir = normalize(delta);
   const n = leftNormal(dir);
   const off = scale(n, d.offset);

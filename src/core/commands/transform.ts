@@ -275,7 +275,9 @@ export function transformObjects(set: Readonly<ObjectSet>, t: Transform): Comman
           }
           return p;
         };
-        changes.push(change('dimension', id, d, { ...d, a: end(d.a), b: end(d.b) }));
+        // A mirror reverses a->b's left side: flip the offset so the line stays where it was drawn.
+        const offset = mirror ? -d.offset : d.offset;
+        changes.push(change('dimension', id, d, { ...d, a: end(d.a), b: end(d.b), offset }));
       }
       for (const id of set.levelMarks ?? []) {
         const m = floor.levelMarks[id];

@@ -428,6 +428,15 @@ export class SelectEditTool implements Tool {
       const st = ctx.doc.floor.stairs[sel.id];
       if (!st) return false;
       cmd = updateStair(sel.id, { x: st.x + d.x, y: st.y + d.y });
+    } else if (sel?.kind === 'dimension') {
+      // The line moves across its measured points; the ends (and their anchors) stay.
+      const dm = ctx.doc.floor.dimensions[sel.id];
+      if (!dm) return false;
+      const n = leftNormal(sub(dm.b, dm.a));
+      const len = Math.hypot(n.x, n.y);
+      const step = len === 0 ? 0 : dot(d, n) / len;
+      if (step === 0) return false;
+      cmd = setDimensionOffset(sel.id, tidy(dm.offset + step));
     } else if (sel && NUDGE_SET[sel.kind]) {
       cmd = transformObjects({ [NUDGE_SET[sel.kind]!]: [sel.id] }, { kind: 'translate', delta: d });
     } else if (sel?.kind === 'opening') {

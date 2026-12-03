@@ -1,6 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { H3xDocument, addDimension, moveNode, type Project, type Vec2 } from '../../src/core';
+import {
+  H3xDocument,
+  addAxis,
+  addDimension,
+  moveAxis,
+  moveNode,
+  type Project,
+  type Vec2,
+} from '../../src/core';
 import { H3xPlan } from '../../src/plan/H3xPlan';
 import { oneRoomFloor, testPresets } from '../fixtures/floors';
 
@@ -84,5 +92,21 @@ describe('wall length labels', () => {
     expect(labels.length).toBeGreaterThan(0);
     for (const l of Array.from(labels)) expect(l.getAttribute('data-h3x-wall')).not.toBeNull();
     expect(plan.svg.querySelector('[data-h3x-kind="dimension"].h3x-plan-wall-length')).toBeNull();
+  });
+});
+
+describe('degenerate dimensions', () => {
+  it('draw and hit nothing while their ends meet', () => {
+    const { plan, doc } = planOf();
+    doc.execute(addAxis('1', { x: 2, y: -1 }, { x: 2, y: 5 }, 'v'));
+    doc.execute(addAxis('A', { x: -1, y: 0 }, { x: 5, y: 0 }, 'h'));
+    doc.execute(
+      addDimension({ x: 0, y: 0, node: 'n1' }, { x: 0, y: 0, axes: ['v', 'h'] }, -1, 'z'),
+    );
+    doc.execute(moveAxis('v', { x: 0, y: -1 }, { x: 0, y: 5 }));
+    const g = plan.getElement('dimension', 'z')!;
+    expect(g.querySelector('path')!.getAttribute('d')).toBe('');
+    expect(g.querySelector('text')!.textContent).toBe('');
+    expect(plan.svg.innerHTML).not.toContain('NaN');
   });
 });

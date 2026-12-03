@@ -26,15 +26,15 @@ describe('data hygiene', () => {
     expect(doc.project.axes!.ax!.label).toBe('B');
   });
 
-  it('a dimension whose anchored ends meet is removed in the same step', () => {
+  it('a dimension whose anchored ends meet is kept (and shows again when they part)', () => {
     const doc = mk();
     doc.execute(addAxis('1', { x: 2, y: -1 }, { x: 2, y: 5 }, 'v'));
     doc.execute(addAxis('A', { x: -1, y: 0 }, { x: 5, y: 0 }, 'h'));
     doc.execute(addDimension({ x: 0, y: 0, node: 'n1' }, { x: 0, y: 0, axes: ['v', 'h'] }, 1, 'd'));
     doc.execute(moveAxis('v', { x: 0, y: -1 }, { x: 0, y: 5 })); // the crossing is now on n1
-    expect(doc.floor.dimensions.d).toBeUndefined();
-    doc.undo();
-    expect(doc.floor.dimensions.d).toBeDefined();
+    expect(doc.floor.dimensions.d!.b).toEqual({ x: 0, y: 0, axes: ['v', 'h'] });
+    doc.execute(moveAxis('v', { x: 3, y: -1 }, { x: 3, y: 5 }));
+    expect(doc.floor.dimensions.d!.b.x).toBe(3);
   });
 
   it('fromProject checks dimensions and drops lost anchors', () => {
