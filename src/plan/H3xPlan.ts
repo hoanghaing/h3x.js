@@ -51,7 +51,13 @@ import { pickAnchor } from './anchor';
 import { computeJoins, type Joins } from '../shared/walls/joins';
 import { PlanInput } from './input';
 import { roofHandles } from './roofEdit';
-import { hitTest, type HitScene, type HitTarget, type OpeningEditHits } from './hit';
+import {
+  hitTest,
+  type HitScene,
+  type HitTarget,
+  type ItemEditHits,
+  type OpeningEditHits,
+} from './hit';
 import { openingDistanceLabels, openingHandles, type OpeningShape } from './openings';
 import { snapDraw, snapPoint, snapScalar, type SnapMark, type SnapResult } from './snap';
 import type { Tool, ToolContext } from './tools/Tool';
@@ -79,13 +85,14 @@ import {
   renderGuides,
   renderOpeningEdit,
   renderPreview,
+  renderItemHandles,
   renderRoofHandles,
   syncDimensions,
   type PreviewState,
 } from './overlay';
 import { KINDS, LAYERS, entitiesOf, type LayerName, type PlanDom } from './kinds';
 import { dirtyEntities, syncEntity, syncJoins } from './reconcile';
-import { wallOutline } from './shapes';
+import { itemFootprint, wallOutline } from './shapes';
 import { DEFAULT_CSS } from './style';
 import { createUnderlayLayer, renderUnderlay } from './underlay';
 import { DEFAULT_STAIR_LABELS, type StairLabels } from './stairs';
@@ -253,6 +260,7 @@ export class H3xPlan {
   private readonly textEditEmitter = new Emitter<TextEditRequest>();
   /** Handles and distance labels of the selected opening, as last drawn. */
   private openingEdit: (OpeningEditHits & { distances: Record<Hinge, number> }) | null = null;
+  private itemEdit: ItemEditHits | null = null;
   private preview: PreviewState | null = null;
   private dropTarget: Vec2 | null = null;
 
@@ -408,6 +416,7 @@ export class H3xPlan {
       roofGeometry: this.dom.roofGeometry,
       openingShapes: this.dom.openingShapes,
       openingEdit: this.openingEdit,
+      itemEdit: this.itemEdit,
       ...(this._selection?.kind === 'image' ? { selectedImage: this._selection.id } : {}),
     };
     return hitTest(scene, s);
@@ -1152,6 +1161,30 @@ export class H3xPlan {
     }
     this.refreshRoofHandles();
     this.refreshOpeningEdit();
+    this.refreshItemHandles();
+  }
+
+  /** End handles of the selected item when its preset is resizable, in the overlay. */
+  private refreshItemHandles(): void {
+    const sel = this._selection;
+    const floor = this.doc.floor;
+    const it = sel?.kind === 'item' ? floor.items[sel.id] : undefined;
+    const fp =
+      it && this.presets?.(it.preset)?.resize ? itemFootprint(it, floor, this.presets) : undefined;
+    const mid = (a: Vec2, b: Vec2): Vec2 => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    const handles = fp
+      ? [
+          { end: 'start' as const, at: mid(fp[0]!, fp[3]!) },
+          { end: 'end' as const, at: mid(fp[1]!, fp[2]!) },
+        ]
+      : [];
+    renderItemHandles(
+      this.dom.layers.overlay,
+      this._view,
+      this.prefix,
+      handles.map((h) => h.at),
+    );
+    this.itemEdit = it && handles.length > 0 ? { id: it.id, handles } : null;
   }
 
   /** Jamb handles and clear distances of the selected opening, in the overlay. */

@@ -93,7 +93,9 @@ export function itemFootprint(
   floor: Floor,
   presets?: PresetResolver,
 ): Vec2[] | undefined {
-  const fp = presets?.(item.preset)?.footprint ?? UNKNOWN_ITEM_FOOTPRINT;
+  const info = presets?.(item.preset);
+  const base = info?.footprint ?? UNKNOWN_ITEM_FOOTPRINT;
+  const fp = info?.resize && item.width !== undefined ? { ...base, w: item.width } : base;
 
   if (item.mount === 'wall') {
     const wall = floor.walls[item.wall];

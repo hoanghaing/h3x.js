@@ -21,6 +21,7 @@ export const ITEM_SYMBOLS: readonly ItemSymbol[] = [
   'bed',
   'wardrobe',
   'counter',
+  'wall-cabinet',
   'wc',
   'rug',
 ];
@@ -36,8 +37,12 @@ export const ITEM_PRESETS: Record<string, PresetInfo> = {
   'sofa-3s-01': item('floor', 'sofa', 2.1, 0.9, 0.85),
   'bed-double-01': item('floor', 'bed', 1.6, 2.0, 0.5),
   'bed-single-01': item('floor', 'bed', 1.0, 2.0, 0.5),
-  'wardrobe-01': item('floor', 'wardrobe', 1.2, 0.6, 2.2),
-  'kitchen-counter-01': item('floor', 'counter', 2.4, 0.6, 0.85),
+  'wardrobe-01': item('floor', 'wardrobe', 1.2, 0.6, 2.2, { resize: { min: 0.6, max: 4 } }),
+  'kitchen-counter-01': item('floor', 'counter', 2.4, 0.6, 0.85, { resize: { min: 0.6, max: 6 } }),
+  'kitchen-wall-cabinet-01': item('wall', 'wall-cabinet', 2.4, 0.35, 0.7, {
+    elevation: 1.5,
+    resize: { min: 0.3, max: 6 },
+  }),
   'wc-01': item('floor', 'wc', 0.4, 0.7, 0.8),
   'rug-01': item('floor', 'rug', 2.0, 1.5, 0.01, { layer: 'covering' }),
 };

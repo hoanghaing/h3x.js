@@ -70,6 +70,7 @@ function itemEl(i: Item): string {
     ['variant', i.variant],
     ['mount', i.mount],
     ['locked', i.locked ? 'true' : undefined],
+    ['width', i.width],
   ];
   if (i.mount === 'wall') {
     return el('item', [
@@ -350,6 +351,8 @@ function presetEl(p: ProjectPreset): string {
       ['layer', p.layer],
       ['symbol', p.symbol],
       ['elevation', p.elevation],
+      ['resize-min', p.resize?.min],
+      ['resize-max', p.resize?.max],
     ],
     kids,
   );

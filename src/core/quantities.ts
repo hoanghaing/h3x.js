@@ -5,7 +5,18 @@ import { roofFaceArea, roofGeometry } from './roofs/geometry';
 import { roomArea, roomShape } from './rooms/detect';
 import { openingSpan, wallOutline } from './shapes';
 import { stairOutline } from './stairs/layout';
-import type { Floor, Id, Opening, OpeningType, Project, Vec2 } from './types';
+import { createPresetResolver } from './openings/presets';
+import type {
+  Floor,
+  Id,
+  Opening,
+  OpeningType,
+  PresetInfo,
+  PresetResolver,
+  Project,
+  ProjectPreset,
+  Vec2,
+} from './types';
 import { wallLength } from './validate/layout';
 import { stairRise } from './validate/stairs';
 import { computeJoins } from './walls/joins';
@@ -73,6 +84,14 @@ export interface OpeningQuantity {
   area: number;
 }
 
+/** Items of one preset: how many, and their widths added up (running metres, e.g. counters). */
+export interface ItemQuantity {
+  preset: string;
+  count: number;
+  /** Sum of the item widths (`Item.width`, else the preset's) (m); 0 for unknown presets. */
+  length: number;
+}
+
 export interface RoofQuantity {
   id: Id;
   /** True (sloped) area of every roof face, overhangs included; vertical gable ends excluded (m²). */
@@ -95,6 +114,7 @@ export interface QuantityTotals {
   paintInterior: number;
   /** Net area of every exterior wall face (m²). */
   paintExterior: number;
+  itemCount: number;
 }
 
 export interface FloorQuantities {
@@ -102,6 +122,8 @@ export interface FloorQuantities {
   walls: WallQuantity[];
   rooms: RoomQuantity[];
   openings: OpeningQuantity[];
+  /** Items grouped by preset, ordered by preset id. */
+  items: ItemQuantity[];
   roofs: RoofQuantity[];
   slab: SlabQuantity;
   totals: QuantityTotals;
@@ -109,7 +131,46 @@ export interface FloorQuantities {
 
 export interface ProjectQuantities {
   floors: FloorQuantities[];
+  /** Item rows of every floor added up, ordered by preset id. */
+  items: ItemQuantity[];
   totals: QuantityTotals;
+}
+
+/** Rounds away float noise from added widths (0.1 mm). */
+const tidy = (n: number): number => Math.round(n * 10000) / 10000;
+
+function mergeItems(rows: readonly ItemQuantity[]): ItemQuantity[] {
+  const by = new Map<string, ItemQuantity>();
+  for (const r of rows) {
+    const row = by.get(r.preset) ?? { preset: r.preset, count: 0, length: 0 };
+    row.count += r.count;
+    row.length = tidy(row.length + r.length);
+    by.set(r.preset, row);
+  }
+  return [...by.values()].sort((a, b) => (a.preset < b.preset ? -1 : a.preset > b.preset ? 1 : 0));
+}
+
+function itemRows(f: Floor, presets: PresetResolver): ItemQuantity[] {
+  return mergeItems(
+    Object.values(f.items).map((item) => {
+      const info = presets(item.preset);
+      const w = info ? (info.resize && item.width !== undefined ? item.width : info.footprint.w) : 0;
+      return { preset: item.preset, count: 1, length: w };
+    }),
+  );
+}
+
+/** The project's own presets, then the built-in ones (what a document without a host resolves). */
+function projectResolver(project: Readonly<Project>): PresetResolver {
+  return createPresetResolver((id) => {
+    const own: Partial<ProjectPreset> | undefined = Object.hasOwn(project.presets ?? {}, id)
+      ? { ...project.presets![id]! }
+      : undefined;
+    if (!own) return undefined;
+    delete own.id;
+    delete own.name;
+    return own as PresetInfo;
+  });
 }
 
 /** The part of `o` inside its wall (m²): its span clipped to the wall, its height to the wall's. */
@@ -155,9 +216,14 @@ function slabQuantity(f: Floor, below: Floor | undefined): SlabQuantity {
 
 /**
  * Lengths, areas, volumes and counts of one floor, for estimates. Pass the floor `below` to cut
- * its stairs out of this floor's slab.
+ * its stairs out of this floor's slab, and `presets` (e.g. `doc.presets`; default the built-in
+ * ones) to size the items.
  */
-export function floorQuantities(floor: Readonly<Floor>, below?: Readonly<Floor>): FloorQuantities {
+export function floorQuantities(
+  floor: Readonly<Floor>,
+  below?: Readonly<Floor>,
+  presets: PresetResolver = createPresetResolver(),
+): FloorQuantities {
   const f = floor as Floor;
   const { corners } = computeJoins(f);
   const inRoom = roomTest(f);
@@ -243,6 +309,7 @@ export function floorQuantities(floor: Readonly<Floor>, below?: Readonly<Floor>)
       });
     }
   }
+  const items = itemRows(f, presets);
   const openings = [...groups.values()].sort(
     (a, b) =>
       a.type.localeCompare(b.type) ||
@@ -265,6 +332,7 @@ export function floorQuantities(floor: Readonly<Floor>, below?: Readonly<Floor>)
     walls,
     rooms,
     openings,
+    items,
     roofs,
     slab,
     totals: {
@@ -280,13 +348,20 @@ export function floorQuantities(floor: Readonly<Floor>, below?: Readonly<Floor>)
       slabVolume: slab.volume,
       paintInterior: paint('interior'),
       paintExterior: paint('exterior'),
+      itemCount: sum(items.map((i) => i.count)),
     },
   };
 }
 
-/** `floorQuantities` of every floor, in project order, and their sums. */
-export function projectQuantities(project: Readonly<Project>): ProjectQuantities {
-  const floors = project.floors.map((f, i) => floorQuantities(f, project.floors[i - 1]));
+/**
+ * `floorQuantities` of every floor, in project order, and their sums. Items are sized with
+ * `presets` (default: the project's presets, then the built-in ones).
+ */
+export function projectQuantities(
+  project: Readonly<Project>,
+  presets: PresetResolver = projectResolver(project),
+): ProjectQuantities {
+  const floors = project.floors.map((f, i) => floorQuantities(f, project.floors[i - 1], presets));
   const keys = [
     'wallLength',
     'wallNetArea',
@@ -300,9 +375,10 @@ export function projectQuantities(project: Readonly<Project>): ProjectQuantities
     'slabVolume',
     'paintInterior',
     'paintExterior',
+    'itemCount',
   ] as const satisfies readonly (keyof QuantityTotals)[];
   const totals = Object.fromEntries(
     keys.map((k) => [k, sum(floors.map((f) => f.totals[k]))]),
   ) as unknown as QuantityTotals;
-  return { floors, totals };
+  return { floors, items: mergeItems(floors.flatMap((f) => f.items)), totals };
 }

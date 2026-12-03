@@ -47,7 +47,7 @@ export {
   applyOpeningPreset,
   removeOpening,
 } from './commands/openings';
-export { addItem, moveItem, removeItem } from './commands/objects';
+export { addItem, moveItem, resizeItem, removeItem } from './commands/objects';
 export { addAsset, removeAsset, removePreset, setPreset } from './commands/assets';
 export { ASSET_MIMES, ASSET_PREFIX, assetIdOf, resolveAssetUrl } from './assets/resolve';
 export { embedAssets } from './assets/embed';
@@ -140,6 +140,7 @@ export { floorOutline } from './floors/outline';
 export { floorQuantities, projectQuantities } from './quantities';
 export type {
   FloorQuantities,
+  ItemQuantity,
   OpeningQuantity,
   ProjectQuantities,
   QuantityTotals,

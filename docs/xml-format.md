@@ -85,15 +85,16 @@ An unsupported mime, data that is not a base64 data URL of it or a duplicate id 
 An item preset saved with the project (for example a model a user uploaded). Presets resolve in
 this order: the host's, then these, then the built-in ones. Optional, any number.
 
-| Attribute   | Type   | Required | Notes                                                    |
-| ----------- | ------ | -------- | -------------------------------------------------------- |
-| `id`        | string | yes      | Unique among presets; what `<item preset>` names.        |
-| `name`      | string | no       | Display name.                                            |
-| `mount`     | string | yes      | `floor`, `wall` or `ceiling`.                            |
-| `w` `d` `h` | number | yes      | Footprint width, depth and height in m, each above 0.    |
-| `layer`     | string | no       | `covering` (rugs: other items may stand on it).          |
-| `symbol`    | string | no       | Built-in plan symbol (`sofa`, `bed`, ...), the fallback. |
-| `elevation` | number | no       | Wall items: default height of the bottom in m.           |
+| Attribute                 | Type   | Required | Notes                                                                                           |
+| ------------------------- | ------ | -------- | ----------------------------------------------------------------------------------------------- |
+| `id`                      | string | yes      | Unique among presets; what `<item preset>` names.                                               |
+| `name`                    | string | no       | Display name.                                                                                   |
+| `mount`                   | string | yes      | `floor`, `wall` or `ceiling`.                                                                   |
+| `w` `d` `h`               | number | yes      | Footprint width, depth and height in m, each above 0.                                           |
+| `layer`                   | string | no       | `covering` (rugs: other items may stand on it).                                                 |
+| `symbol`                  | string | no       | Built-in plan symbol (`sofa`, `bed`, ...), the fallback.                                        |
+| `elevation`               | number | no       | Wall items: default height of the bottom in m.                                                  |
+| `resize-min` `resize-max` | number | no       | Both or neither: each item may set its own width (`<item width>`) in this range, 0 < min ≤ max. |
 
 Optional child `<assets symbol="..." model="..." fit="stretch|uniform"/>`: the SVG plan symbol and
 GLB model, each an `asset:<id>` reference or a URL, and how they fit the footprint (default
@@ -216,7 +217,8 @@ If a floor has **no** `<room>` elements, rooms are detected from closed wall loo
 
 Furniture and fixtures. Common attributes: `id` (required), `preset` (required), `variant`
 (optional string) and `mount` (required: `floor`, `wall` or `ceiling`; any other value is a
-parse error). Item sizes come from the preset, not the file.
+parse error). Item sizes come from the preset, not the file, except `width` (optional number
+above 0): the item's own width, used when its preset is resizable (`resize-min` / `resize-max`).
 
 Floor and ceiling items (`mount="floor"` / `"ceiling"`):
 

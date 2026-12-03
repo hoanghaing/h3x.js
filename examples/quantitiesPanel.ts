@@ -117,8 +117,8 @@ export function attachQuantitiesPanel(doc: H3xDocument): () => void {
     if (panel.hidden) return;
     const q =
       scope.value === 'floor'
-        ? floorQuantities(doc.floor, doc.project.floors[floorIndex() - 1])
-        : projectQuantities(doc.project);
+        ? floorQuantities(doc.floor, doc.project.floors[floorIndex() - 1], doc.presets)
+        : projectQuantities(doc.project, doc.presets);
     const t = q.totals;
     const slabHoles =
       'floors' in q ? q.floors.reduce((s, f) => s + f.slab.holeArea, 0) : q.slab.holeArea;
@@ -133,6 +133,13 @@ export function attachQuantitiesPanel(doc: H3xDocument): () => void {
       ['Lát nền', `${num(t.floorArea)} m²`],
       ['Len chân tường', `${num(t.skirting)} m`],
       ['Mái', `${num(t.roofArea)} m²`],
+      // Resizable items (counters, wall cabinets, wardrobes) are priced per running metre.
+      ...q.items.map((i): [string, string] => [
+        doc.project.presets?.[i.preset]?.name ?? i.preset,
+        doc.presets(i.preset)?.resize
+          ? `${i.count} đoạn · ${num(i.length, 2)} m dài`
+          : `${i.count} cái`,
+      ]),
     ];
     summary.replaceChildren(
       ...rows.map(([k, v]) => {

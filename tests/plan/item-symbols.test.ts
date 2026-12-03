@@ -38,7 +38,7 @@ describe('itemSymbolPaths', () => {
         expect(y, `${p.symbol} y`).toBeLessThanOrEqual(d / 2 + front + 1e-9);
       }
     }
-    expect(symbols.size).toBe(12);
+    expect(symbols.size).toBe(13);
   });
 
   it('fits the symbol to the size it is given', () => {

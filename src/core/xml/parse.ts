@@ -75,6 +75,18 @@ function num(e: Element, attr: string, fallback?: number): number {
 
 const opt = (e: Element, attr: string): string | undefined => e.getAttribute(attr) ?? undefined;
 
+/** A number attribute that must be above 0. */
+function positive(e: Element, attr: string): number {
+  const v = num(e, attr);
+  if (!(v > 0)) {
+    throw new H3xParseError(`<${e.localName}> attribute "${attr}" must be above 0: "${v}"`, {
+      element: e.localName,
+      attribute: attr,
+    });
+  }
+  return v;
+}
+
 function children(parent: Element, name: string): Element[] {
   return Array.from(parent.children).filter((c) => c.localName === name);
 }
@@ -82,7 +94,9 @@ function children(parent: Element, name: string): Element[] {
 function parseItem(e: Element): Item {
   const base = { id: req(e, 'id'), preset: req(e, 'preset') };
   const variant = opt(e, 'variant');
-  const withVariant = variant === undefined ? base : { ...base, variant };
+  const named = variant === undefined ? base : { ...base, variant };
+  const withVariant =
+    e.getAttribute('width') === null ? named : { ...named, width: positive(e, 'width') };
   const mount = req(e, 'mount');
   switch (mount) {
     case 'floor':
@@ -427,6 +441,17 @@ function parsePresets(
       p.symbol = symbol as ItemSymbol;
     }
     if (e.getAttribute('elevation') !== null) p.elevation = num(e, 'elevation');
+    if (e.getAttribute('resize-min') !== null || e.getAttribute('resize-max') !== null) {
+      const min = positive(e, 'resize-min');
+      const max = positive(e, 'resize-max');
+      if (max < min) {
+        throw new H3xParseError(`<preset> resize-max must not be below resize-min`, {
+          element: 'preset',
+          attribute: 'resize-max',
+        });
+      }
+      p.resize = { min, max };
+    }
     const files = children(e, 'assets')[0];
     if (files) {
       const fit = opt(files, 'fit');

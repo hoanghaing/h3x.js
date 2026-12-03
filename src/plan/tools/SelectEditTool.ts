@@ -30,7 +30,9 @@ import {
   type RoofEdge,
   type Stair,
   type Vec2,
+  itemFootprint,
   moveItem,
+  resizeItem,
   type Floor,
 } from '../../core';
 import { add, dot, leftNormal, normalize, scale, sub, tidy } from '../../core/geometry/vec';
@@ -104,6 +106,7 @@ interface Gesture {
     | 'roofVertex'
     | 'opening'
     | 'openingResize'
+    | 'itemResize'
     | 'group'
     | 'box'
     | 'axis'
@@ -135,6 +138,8 @@ interface Gesture {
   grab?: number;
   /** Opening resizes: the jamb being dragged. */
   end?: Hinge;
+  /** Item resizes: the end being dragged (`start` holds the other end, `normal` the width axis). */
+  itemEnd?: 'start' | 'end';
   /** Opening moves: the host of the last step, kept against nearby walls. */
   host?: Id;
   /** Group drags: the selection being moved. */
@@ -272,6 +277,7 @@ export class SelectEditTool implements Tool {
       return true;
     }
     return (
+      kind === 'itemHandle' ||
       kind === 'openingHandle' ||
       kind === 'openingDistance' ||
       kind === 'roof' ||
@@ -336,6 +342,7 @@ export class SelectEditTool implements Tool {
     const under = this.imageUnderRoom(t, press.plan);
     if (under) pick(under);
     else if (t?.kind === 'openingHandle') pick({ kind: 'opening', id: t.id });
+    else if (t?.kind === 'itemHandle') pick({ kind: 'item', id: t.id });
     else if (t?.kind === 'axisEnd') pick({ kind: 'axis', id: t.id });
     else if (t && selectable(t.kind)) pick({ kind: t.kind, id: t.id });
     else if (t?.kind !== 'wallLength' && !press.toggle) plan.select(null);
@@ -509,6 +516,21 @@ export class SelectEditTool implements Tool {
       ctx.plan.select({ kind: 'dimension', id: t.id });
       return;
     }
+    if (t?.kind === 'itemHandle') {
+      const it = floor.items[t.id];
+      const fp = it && itemFootprint(it, floor as Floor, ctx.doc.presets);
+      if (!fp) return;
+      const [p0, p1, p2, p3] = fp as [Vec2, Vec2, Vec2, Vec2];
+      const kept = t.end === 'end' ? add(p0, p3) : add(p1, p2);
+      this.gesture = {
+        ...this.blankGesture('itemResize', t.id),
+        start: scale(kept, 0.5),
+        normal: normalize(sub(p1, p0)),
+        itemEnd: t.end,
+      };
+      ctx.plan.select({ kind: 'item', id: t.id });
+      return;
+    }
     if (t?.kind === 'axis' || t?.kind === 'axisEnd') {
       const x = ctx.doc.project.axes?.[t.id];
       if (!x) return;
@@ -649,6 +671,7 @@ export class SelectEditTool implements Tool {
     } else if (g.kind === 'node') this.stepNode(g, e.plan, free);
     else if (g.kind === 'column') this.stepColumn(g, e.plan, free);
     else if (g.kind === 'item') this.stepItem(g, e.plan, free);
+    else if (g.kind === 'itemResize') this.stepItemResize(g, e.plan, free);
     else if (g.kind === 'stair') this.stepStair(g, e.plan, free);
     else if (g.kind === 'roofVertex') this.stepRoofVertex(g, e.plan, free);
     else if (g.kind === 'roof') this.stepRoof(g, e.plan, free);
@@ -852,7 +875,8 @@ export class SelectEditTool implements Tool {
       const grid = ctx.plan.snapOptions.grid;
       const d = dot(sub(p, this.press!.plan), g.normal);
       let offset = g.start.x + (free ? d : snapScalar(d, grid));
-      const width = ctx.doc.presets(it.preset)?.footprint.w;
+      const info = ctx.doc.presets(it.preset);
+      const width = info?.resize && it.width !== undefined ? it.width : info?.footprint.w;
       if (width !== undefined) {
         const { lo, hi } = wallUsableRange(floor as Floor, it.wall, { width });
         if (hi >= lo) offset = Math.min(Math.max(offset, lo), hi);
@@ -865,6 +889,23 @@ export class SelectEditTool implements Tool {
     const same = r.point.x === it.x && r.point.y === it.y;
     const ok = same || this.run(moveItem(g.id, { x: r.point.x, y: r.point.y }), g.key);
     ctx.showGuides(ok ? r.guides : [], ok ? r.marks : []);
+  }
+
+  /**
+   * Sets the width of a resizable item from the dragged end to the pointer (snapped to the grid
+   * unless Alt is held, kept in the preset's range); the other end stays.
+   */
+  private stepItemResize(g: Gesture, p: Vec2, free: boolean): void {
+    const ctx = this.ctx!;
+    const it = ctx.doc.floor.items[g.id];
+    const range = it && ctx.doc.presets(it.preset)?.resize;
+    if (!it || !range) return;
+    const along = dot(sub(p, g.start), g.normal) * (g.itemEnd === 'end' ? 1 : -1);
+    const raw = free ? along : snapScalar(along, ctx.plan.snapOptions.grid);
+    const width = tidy(Math.min(Math.max(raw, range.min), range.max));
+    const current = it.width ?? ctx.doc.presets(it.preset)?.footprint.w;
+    if (width === current) return;
+    this.run(resizeItem(g.id, { width, anchor: g.itemEnd === 'end' ? 'start' : 'end' }), g.key);
   }
 
   private stepStair(g: Gesture, p: Vec2, free: boolean): void {
