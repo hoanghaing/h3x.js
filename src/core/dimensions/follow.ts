@@ -1,3 +1,4 @@
+import { MIN_DIMENSION_LENGTH } from '../constants';
 import type { EntityChange } from '../document/changes';
 import type { DimEnd, Floor, GridAxis, Id, Project, Vec2 } from '../types';
 
@@ -59,6 +60,17 @@ export function followDimensions(
       const a = followEnd(project, floor, d.a);
       const b = followEnd(project, floor, d.b);
       if (sameEnd(a, d.a) && sameEnd(b, d.b)) continue;
+      if (Math.hypot(b.x - a.x, b.y - a.y) < MIN_DIMENSION_LENGTH) {
+        // Its ends met (e.g. an anchor moved onto the other end): it measures nothing any more.
+        out.push({
+          kind: 'dimension',
+          id: d.id,
+          floorId: floor.id,
+          before: structuredClone(d),
+          after: null,
+        });
+        continue;
+      }
       out.push({
         kind: 'dimension',
         id: d.id,

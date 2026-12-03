@@ -40,7 +40,9 @@ export function addAxis(label: string, a: Vec2, b: Vec2, id: Id = createId()): C
       if (ctx.project.axes?.[id]) throw fail('duplicate-id', [id], `Id ${id} is already used`);
       validateAxisLabel(ctx.project, label);
       checkLine(id, a, b);
-      return [{ kind: 'axis', id, before: null, after: { id, label, a: pt(a), b: pt(b) } }];
+      return [
+        { kind: 'axis', id, before: null, after: { id, label: label.trim(), a: pt(a), b: pt(b) } },
+      ];
     },
   };
 }
@@ -75,7 +77,7 @@ export function renameAxis(id: Id, label: string): Command {
           kind: 'axis',
           id,
           before: structuredClone(before),
-          after: { ...structuredClone(before), label },
+          after: { ...structuredClone(before), label: label.trim() },
         },
       ];
     },
