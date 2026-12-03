@@ -30,8 +30,11 @@ import {
   type RoofEdge,
   type Stair,
   type Vec2,
+  moveItem,
+  type Floor,
 } from '../../core';
-import { add, dot, leftNormal, scale, sub, tidy } from '../../core/geometry/vec';
+import { add, dot, leftNormal, normalize, scale, sub, tidy } from '../../core/geometry/vec';
+import { wallUsableRange } from '../../core/validate/layout';
 import type { HitTarget } from '../hit';
 import { imageHit } from '../annotations';
 import {
@@ -95,6 +98,7 @@ interface Gesture {
     | 'wall'
     | 'push'
     | 'column'
+    | 'item'
     | 'stair'
     | 'roof'
     | 'roofVertex'
@@ -393,6 +397,15 @@ export class SelectEditTool implements Tool {
       return true;
     }
     const sel = ctx.plan.selection;
+    if (e.key === ' ' && sel?.kind === 'item') {
+      const it = ctx.doc.floor.items[sel.id];
+      if (this.gesture || !it || it.mount === 'wall' || e.altKey || e.ctrlKey || e.metaKey) {
+        return false;
+      }
+      const rotation = tidy((it.rotation + Math.PI / 2) % (2 * Math.PI));
+      if (!e.repeat) this.run(moveItem(it.id, { rotation }));
+      return true;
+    }
     if (e.key === ' ') {
       const o = sel?.kind === 'opening' ? ctx.doc.floor.openings[sel.id] : undefined;
       const next = o && nextOrientation(o);
@@ -424,6 +437,10 @@ export class SelectEditTool implements Tool {
       const c = ctx.doc.floor.columns[sel.id];
       if (!c) return false;
       cmd = moveColumn(sel.id, add(c, d));
+    } else if (sel?.kind === 'item') {
+      const it = ctx.doc.floor.items[sel.id];
+      if (!it || it.mount === 'wall') return false;
+      cmd = moveItem(sel.id, { x: tidy(it.x + d.x), y: tidy(it.y + d.y) });
     } else if (sel?.kind === 'stair') {
       const st = ctx.doc.floor.stairs[sel.id];
       if (!st) return false;
@@ -542,6 +559,21 @@ export class SelectEditTool implements Tool {
       if (!c) return;
       kind = 'column';
       start = { x: c.x, y: c.y };
+    } else if (t?.kind === 'item') {
+      const it = floor.items[t.id];
+      if (!it) return;
+      kind = 'item';
+      if (it.mount === 'wall') {
+        // Along the wall only: `normal` holds the wall direction, `start.x` the offset.
+        const w = floor.walls[it.wall];
+        const a = w && floor.nodes[w.a];
+        const b = w && floor.nodes[w.b];
+        if (!a || !b) return;
+        normal = normalize(sub(b, a));
+        start = { x: it.offset, y: 0 };
+      } else {
+        start = { x: it.x, y: it.y };
+      }
     } else if (t?.kind === 'stair') {
       const st = floor.stairs[t.id];
       if (!st) return;
@@ -616,6 +648,7 @@ export class SelectEditTool implements Tool {
       this.stepAnnotation(g, e.plan, free);
     } else if (g.kind === 'node') this.stepNode(g, e.plan, free);
     else if (g.kind === 'column') this.stepColumn(g, e.plan, free);
+    else if (g.kind === 'item') this.stepItem(g, e.plan, free);
     else if (g.kind === 'stair') this.stepStair(g, e.plan, free);
     else if (g.kind === 'roofVertex') this.stepRoofVertex(g, e.plan, free);
     else if (g.kind === 'roof') this.stepRoof(g, e.plan, free);
@@ -803,6 +836,34 @@ export class SelectEditTool implements Tool {
     const r = ctx.snapDraw(add(g.start, sub(p, this.press!.plan)), undefined, free);
     const same = r.point.x === c.x && r.point.y === c.y;
     const ok = same || this.run(moveColumn(g.id, { x: r.point.x, y: r.point.y }), g.key);
+    ctx.showGuides(ok ? r.guides : [], ok ? r.marks : []);
+  }
+
+  /**
+   * Floor / ceiling items follow the snapped pointer; wall items slide along their wall, the
+   * offset on the grid and kept in the wall's usable range.
+   */
+  private stepItem(g: Gesture, p: Vec2, free: boolean): void {
+    const ctx = this.ctx!;
+    const floor = ctx.doc.floor;
+    const it = floor.items[g.id];
+    if (!it) return;
+    if (it.mount === 'wall') {
+      const grid = ctx.plan.snapOptions.grid;
+      const d = dot(sub(p, this.press!.plan), g.normal);
+      let offset = g.start.x + (free ? d : snapScalar(d, grid));
+      const width = ctx.doc.presets(it.preset)?.footprint.w;
+      if (width !== undefined) {
+        const { lo, hi } = wallUsableRange(floor as Floor, it.wall, { width });
+        if (hi >= lo) offset = Math.min(Math.max(offset, lo), hi);
+      }
+      offset = tidy(offset);
+      if (offset !== it.offset) this.run(moveItem(g.id, { offset }), g.key);
+      return;
+    }
+    const r = ctx.snapDraw(add(g.start, sub(p, this.press!.plan)), undefined, free);
+    const same = r.point.x === it.x && r.point.y === it.y;
+    const ok = same || this.run(moveItem(g.id, { x: r.point.x, y: r.point.y }), g.key);
     ctx.showGuides(ok ? r.guides : [], ok ? r.marks : []);
   }
 
