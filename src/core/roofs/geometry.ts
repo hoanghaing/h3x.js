@@ -543,7 +543,10 @@ function extractLines(faces: RoofFace[], gables: GableLine[]): RoofBody['lines']
             return along > -TOL && along < glen + TOL;
           });
         });
-        lines.push({ kind: onGable ? 'rake' : 'eave', a: p, b: q });
+        // Eaves are level; a sloping free edge off the gables is the seam of two overhang
+        // strips of different pitch meeting at a corner: a hip.
+        const level = Math.abs(p.z - q.z) <= TOL;
+        lines.push({ kind: onGable ? 'rake' : level ? 'eave' : 'hip', a: p, b: q });
       }
     });
   });
