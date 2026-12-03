@@ -643,13 +643,20 @@ export class OpeningInteraction {
     return h.kind === 'opening' && h.floorId === this.host.scene.document.activeFloorId;
   }
 
-  /** The wall a hit stands for: a wall of the active floor, or the wall of its opening. */
+  /**
+   * The wall a hit stands for: a wall of the active floor, or the wall of its opening or of its
+   * wall item (an outlet on the face stands for the face). Other items stand for no wall.
+   */
   private hostWall(h: Hit): Id | undefined {
     const doc = this.host.scene.document;
     if (h.floorId !== doc.activeFloorId) return undefined;
     const floor = doc.floor;
     if (h.kind === 'wall') return floor.walls[h.id] ? h.id : undefined;
     if (h.kind === 'opening') return floor.openings[h.id]?.wall;
+    if (h.kind === 'item') {
+      const item = floor.items[h.id];
+      return item?.mount === 'wall' && floor.walls[item.wall] ? item.wall : undefined;
+    }
     return undefined;
   }
 

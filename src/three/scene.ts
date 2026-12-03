@@ -17,6 +17,7 @@ const FLOOR_GEOMETRY_KINDS = new Set([
   'node',
   'wall',
   'opening',
+  'item',
   'room',
   'column',
   'floor',
@@ -118,6 +119,15 @@ export class H3xScene {
    */
   getOpeningMeshes(id: Id, floorId?: Id): Mesh[] {
     return this.view(floorId)?.openingMeshes(id) ?? [];
+  }
+
+  /**
+   * The meshes of an item, one per material role it uses, in `ITEM_ROLES` order (`wood`,
+   * `fabric`, `porcelain`, `metal`, `plastic`, `light`), named `h3x-item-<id>-<role>`. Empty when
+   * its preset or wall does not resolve.
+   */
+  getItemMeshes(id: Id, floorId?: Id): Mesh[] {
+    return this.view(floorId)?.itemMeshes(id) ?? [];
   }
 
   getWallMesh(id: Id, floorId?: Id): Mesh | undefined {
@@ -241,9 +251,14 @@ export class H3xScene {
     below: Readonly<Floor> | undefined,
     above: Readonly<Floor> | undefined,
   ): FloorContext {
-    if (!below) return { above, openings: [] };
+    const presets = this.doc.presets;
+    if (!below) return { above, openings: [], presets };
     const rise = stairRise(below as Floor, floor as Floor);
-    return { above, openings: Object.values(below.stairs).map((s) => stairOutline(s, rise)) };
+    return {
+      above,
+      openings: Object.values(below.stairs).map((s) => stairOutline(s, rise)),
+      presets,
+    };
   }
 
   private applyVisibility(): void {

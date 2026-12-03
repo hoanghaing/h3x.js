@@ -1,10 +1,13 @@
 import { Group, Mesh, type BufferGeometry } from 'three';
 import {
+  itemSolids,
   layoutStair,
   openingGeometry,
   stairRise,
   type Floor,
   type Id,
+  type ItemRole,
+  type PresetResolver,
   type OpeningGeometry,
   type Vec2,
 } from '../core';
@@ -12,6 +15,7 @@ import { buildRoof, gableProfileFrom, type RoofGeometry, type Vec3 } from '../co
 import { buildColumnGeometry } from './columns';
 import { buildFloorGeometry } from './floors';
 import type { MaterialLibrary } from './materials';
+import { ITEM_ROLES, buildItemParts } from './itemParts';
 import { buildOpeningParts, type OpeningParts } from './openingParts';
 import { buildRoofParts } from './roofs';
 import { buildSlabGeometry } from './slab';
@@ -24,7 +28,8 @@ import { buildWallGeometry } from './walls/wallGeometry';
  * userData.h3xKind of the meshes an H3xScene creates. Every mesh also carries
  * `userData.h3xId` (entity id, unique only within its floor) and `userData.h3xFloorId`.
  */
-export type H3xKind = 'wall' | 'room' | 'join' | 'column' | 'slab' | 'stair' | 'roof' | 'opening';
+export type H3xKind =
+  'wall' | 'room' | 'join' | 'column' | 'slab' | 'stair' | 'roof' | 'opening' | 'item';
 
 /** The meshes of an opening, in this order; `h3x-opening-<id>-<part>`. */
 export const OPENING_PARTS = ['frame', 'leaf', 'glass', 'pick'] as const;
@@ -36,11 +41,19 @@ export interface FloorContext {
   above?: Readonly<Floor>;
   /** Plan polygons cut out of the slab and room floors (the stair bays of the floor below). */
   openings?: Vec2[][];
+  /** Resolves item presets (sizes and symbols); without it items are not drawn. */
+  presets?: PresetResolver;
 }
 
 interface Built {
   geom: BufferGeometry;
   material: Mesh['material'];
+}
+
+/** The meshes of one item, per role, and the key of the solids they were built from. */
+interface ItemView {
+  key: string;
+  meshes: Map<ItemRole, Mesh>;
 }
 
 /** The meshes of one opening and the geometry they were built from. */
@@ -63,6 +76,7 @@ export class FloorView {
   /** Roof bodies, frames and posts; hidden as a whole by `roofsVisible`. */
   private readonly roofsGroup = new Group();
   private readonly openingsGroup = new Group();
+  private readonly itemsGroup = new Group();
   readonly wallMeshes = new Map<Id, Mesh>();
   readonly floorMeshes = new Map<Id, Mesh>();
   private readonly joinMeshes = new Map<Id, Mesh>();
@@ -76,6 +90,7 @@ export class FloorView {
   readonly roofFrameMeshes = new Map<Id, Mesh>();
   readonly roofPostMeshes = new Map<Id, Mesh>();
   readonly openings = new Map<Id, OpeningView>();
+  readonly items = new Map<Id, ItemView>();
 
   constructor(
     readonly floorId: Id,
@@ -90,6 +105,7 @@ export class FloorView {
     this.stairsGroup.name = 'h3x-stairs';
     this.roofsGroup.name = 'h3x-roofs';
     this.openingsGroup.name = 'h3x-openings';
+    this.itemsGroup.name = 'h3x-items';
     this.group.add(
       this.wallsGroup,
       this.floorsGroup,
@@ -98,6 +114,7 @@ export class FloorView {
       this.stairsGroup,
       this.roofsGroup,
       this.openingsGroup,
+      this.itemsGroup,
     );
   }
 
@@ -218,6 +235,7 @@ export class FloorView {
     for (const [id, m] of this.roofFrameMeshes) m.name = 'h3x-roof-' + id + '-frame';
     for (const [id, m] of this.roofPostMeshes) m.name = 'h3x-roof-' + id + '-posts';
     this.syncOpenings(f);
+    this.syncItems(f, ctx.presets);
   }
 
   /** The meshes of an opening in `OPENING_PARTS` order; empty when it is not drawn. */
@@ -283,6 +301,61 @@ export class FloorView {
     }
   }
 
+  /** The meshes of an item in `ITEM_ROLES` order; empty when it is not drawn. */
+  itemMeshes(id: Id): Mesh[] {
+    const view = this.items.get(id);
+    return view ? ITEM_ROLES.flatMap((r) => view.meshes.get(r) ?? []) : [];
+  }
+
+  /** Rebuilds the meshes of the items whose solids (or the floor elevation) changed. */
+  private syncItems(f: Floor, presets: PresetResolver | undefined): void {
+    const seen = new Set<Id>();
+    for (const item of presets ? Object.values(f.items) : []) {
+      const solids = itemSolids(item, f, presets!);
+      if (solids.length === 0) continue;
+      seen.add(item.id);
+      const key = f.elevation + '|' + JSON.stringify(solids);
+      let view = this.items.get(item.id);
+      if (view?.key === key) continue;
+      if (!view) {
+        view = { key, meshes: new Map() };
+        this.items.set(item.id, view);
+      }
+      view.key = key;
+      const parts = buildItemParts(f, solids);
+      for (const role of ITEM_ROLES) {
+        const geom = parts[role];
+        const mesh = view.meshes.get(role);
+        if (!geom) {
+          if (mesh) {
+            mesh.geometry.dispose();
+            mesh.removeFromParent();
+            view.meshes.delete(role);
+          }
+          continue;
+        }
+        if (mesh) {
+          const old = mesh.geometry;
+          mesh.geometry = geom;
+          old.dispose();
+          continue;
+        }
+        const created = new Mesh(geom, this.materials.item(role));
+        created.castShadow = role !== 'light';
+        created.receiveShadow = true;
+        created.name = 'h3x-item-' + item.id + '-' + role;
+        created.userData = { h3xKind: 'item', h3xId: item.id, h3xFloorId: this.floorId };
+        this.itemsGroup.add(created);
+        view.meshes.set(role, created);
+      }
+    }
+    for (const [id, view] of this.items) {
+      if (seen.has(id)) continue;
+      disposeAll(view.meshes);
+      this.items.delete(id);
+    }
+  }
+
   private openingMaterial(part: OpeningPart): Mesh['material'] {
     if (part === 'frame') return this.materials.openingFrame();
     if (part === 'leaf') return this.materials.openingLeaf();
@@ -312,6 +385,8 @@ export class FloorView {
     }
     for (const view of this.openings.values()) disposeAll(view.meshes);
     this.openings.clear();
+    for (const view of this.items.values()) disposeAll(view.meshes);
+    this.items.clear();
     this.group.removeFromParent();
   }
 }

@@ -469,6 +469,14 @@ viewer.viewFromAxis('y'); // top view
   box over the cut that rays still hit. `scene.getOpeningMeshes(id, floorId?)` returns them in
   `OPENING_PARTS` order (`frame`, `leaf`, `glass`, `pick`). Materials: `openingFrame()`,
   `openingLeaf()`, `openingGlass()` (translucent) and `pick()` on `MaterialLibrary`.
+- **Furniture and fixtures.** Each item is built from its preset's solids (`itemSolids(item, floor,
+presets)` in the core: boxes and cylinders inside the footprint, floor items from the floor,
+  wall items from their elevation, ceiling items hanging from the wall height). The floor's
+  `h3x-items` group holds one mesh per material role the item uses, named
+  `h3x-item-<id>-<role>`; `scene.getItemMeshes(id, floorId?)` returns them in `ITEM_ROLES` order
+  (`wood`, `fabric`, `porcelain`, `metal`, `plastic`, `light`). Materials come from
+  `MaterialLibrary.item(role)`; the light role glows and casts no shadow. A preset without a
+  symbol is drawn as one box of its size.
 - **Editing doors and windows in 3D.** `new H3xViewer(el, scene, { editing: true })` lets the
   pointer select, place and drag openings of the active floor (default off: the pointer only
   orbits). Presses on other floors or on anything else orbit as usual, and the orbit is
@@ -490,7 +498,7 @@ viewer.viewFromAxis('y'); // top view
   comparing ids, so the change is not echoed back.
 
 - **Picking.** Meshes carry
-  `userData = { h3xKind: 'wall' | 'room' | 'join' | 'column' | 'slab' | 'opening', h3xId,
+  `userData = { h3xKind: 'wall' | 'room' | 'join' | 'column' | 'slab' | 'opening' | 'item', h3xId,
 h3xFloorId }`.
   Ids can repeat across floors, so picking must read `h3xFloorId` as well as `h3xId`; both sit on
   the mesh itself, no parent walk needed. A `join` mesh closes the top of a T or X junction (or the

@@ -1,5 +1,5 @@
 import { Color, DoubleSide, MeshBasicMaterial, MeshStandardMaterial } from 'three';
-import type { RoofMaterial } from '../core';
+import type { ItemRole, RoofMaterial } from '../core';
 
 export interface FinishInfo {
   color: string;
@@ -18,6 +18,16 @@ const ROOF_LOOK: Record<
   concrete: { color: '#cfcdc8', roughness: 0.95, metalness: 0 },
   glass: { color: '#b9dbe8', roughness: 0.1, metalness: 0, opacity: 0.35 },
   polycarbonate: { color: '#e4ecef', roughness: 0.35, metalness: 0, opacity: 0.5 },
+};
+
+/** Colour, roughness and metalness per item role. */
+const ITEM_LOOK: Record<ItemRole, { color: string; roughness: number; metalness: number }> = {
+  wood: { color: '#a07850', roughness: 0.7, metalness: 0 },
+  fabric: { color: '#8f9aa6', roughness: 0.95, metalness: 0 },
+  porcelain: { color: '#f4f4f2', roughness: 0.25, metalness: 0 },
+  metal: { color: '#9aa0a6', roughness: 0.35, metalness: 0.8 },
+  plastic: { color: '#e8e6e1', roughness: 0.5, metalness: 0 },
+  light: { color: '#fffaf0', roughness: 0.4, metalness: 0 },
 };
 
 /** Cached standard materials keyed by kind and resolved colour. */
@@ -130,6 +140,19 @@ export class MaterialLibrary {
     this.cache.clear();
     this.pickMaterial?.dispose();
     this.pickMaterial = undefined;
+  }
+
+  /**
+   * Item material per role (`item-<role>`). The light role glows (emissive) so a ceiling light
+   * reads as lit.
+   */
+  item(role: ItemRole): MeshStandardMaterial {
+    const m = this.named('item-' + role, ITEM_LOOK[role]);
+    if (role === 'light' && m.emissiveIntensity !== 0.8) {
+      m.emissive = new Color('#fff4d6');
+      m.emissiveIntensity = 0.8;
+    }
+    return m;
   }
 
   private named(

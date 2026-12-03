@@ -48,6 +48,7 @@ export {
   removeOpening,
 } from './commands/openings';
 export { addItem, moveItem, removeItem } from './commands/objects';
+export { itemSolids, type ItemRole, type ItemSolid } from './items/solids';
 export type { NewItem } from './commands/objects';
 export {
   openingParams,

@@ -12,6 +12,10 @@ Item catalog.
   `itemFrame`); wall items face away from their wall.
 - Plan: `ItemTool({ preset, rotation?, elevation? })` places floor, ceiling and wall items with a
   ghost (red where invalid); **Space** turns floor and ceiling items by 90°.
+- Core: `itemSolids(item, floor, presets)`: the boxes and cylinders (`ItemSolid`, with a material
+  `ItemRole`) an item is built from in 3D, inside its footprint and height.
+- 3D: items are drawn (`h3x-items` group, `h3x-item-<id>-<role>` meshes, `h3xKind: 'item'`),
+  `scene.getItemMeshes(id, floorId?)`, `ITEM_ROLES`, `MaterialLibrary.item(role)`.
 - Plan: the select tool drags a single item (wall items slide along their wall), **Space** turns
   a selected floor / ceiling item and the arrow keys nudge it.
 
