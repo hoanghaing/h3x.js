@@ -20,6 +20,8 @@ export interface DecorationOptions {
   /** Degrees counter-clockwise from plan +y to north; null hides the arrow. */
   north: number | null;
   scaleBar: boolean;
+  /** Pixels kept clear along each edge (e.g. under host toolbars). */
+  insets?: Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>;
 }
 
 /** Draws the north arrow (top right) and the scale bar (bottom left) in screen pixels into `g`. */
@@ -30,11 +32,12 @@ export function renderDecorations(
   prefix: string,
 ): void {
   const kids: SVGElement[] = [];
+  const { top = 0, right = 0, bottom = 0, left = 0 } = opts.insets ?? {};
   if (opts.north !== null) {
     const arrow = svgEl('g', {
       class: `${prefix}-north`,
       'data-h3x-north': '',
-      transform: `translate(${view.width - MARGIN_PX},${MARGIN_PX}) rotate(${-opts.north})`,
+      transform: `translate(${view.width - right - MARGIN_PX},${top + MARGIN_PX}) rotate(${-opts.north})`,
     });
     arrow.append(
       svgEl('circle', { r: '16' }),
@@ -49,7 +52,7 @@ export function renderDecorations(
     const bar = svgEl('g', {
       class: `${prefix}-scalebar`,
       'data-h3x-scalebar': '',
-      transform: `translate(${MARGIN_PX / 2},${view.height - MARGIN_PX / 2})`,
+      transform: `translate(${left + MARGIN_PX / 2},${view.height - bottom - MARGIN_PX / 2})`,
     });
     bar.append(
       svgEl('rect', {

@@ -80,4 +80,17 @@ describe('plan decorations', () => {
     plan.setWallStyle('solid');
     expect(plan.svg.classList.contains('h3x-plan-hatch')).toBe(false);
   });
+
+  it('insets move the north arrow and scale bar away from covered edges', () => {
+    const { plan } = planOf();
+    plan.setNorthArrow(true);
+    plan.setScaleBar(true);
+    plan.setDecorationInsets({ top: 100, right: 10, bottom: 50, left: 30 });
+    expect(plan.svg.querySelector('[data-h3x-north]')!.getAttribute('transform')).toBe(
+      'translate(750,140) rotate(0)',
+    );
+    expect(plan.svg.querySelector('[data-h3x-scalebar]')!.getAttribute('transform')).toBe(
+      'translate(50,530)',
+    );
+  });
 });

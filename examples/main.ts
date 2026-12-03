@@ -60,6 +60,7 @@ let teardown: Array<() => void> = [];
 function applyPlanOptions(): void {
   const checked = (id: string): boolean =>
     (document.getElementById(id) as HTMLInputElement).checked;
+  plan.setDecorationInsets({ top: 150, bottom: 50 });
   plan.setDimensionChains(checked('chk-chains'));
   plan.setNorthArrow(checked('chk-north'));
   plan.setScaleBar(checked('chk-scalebar'));

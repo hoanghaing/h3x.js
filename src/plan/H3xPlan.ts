@@ -64,7 +64,12 @@ import {
 } from './render';
 import { screenSpaceTransform } from './svg';
 import { dimensionChains, renderChains } from './chains';
-import { createHatchPattern, hatchTransform, renderDecorations } from './decorations';
+import {
+  createHatchPattern,
+  hatchTransform,
+  renderDecorations,
+  type DecorationOptions,
+} from './decorations';
 import type { DimensionState } from './dimensions';
 import {
   renderDropTarget,
@@ -216,6 +221,7 @@ export class H3xPlan {
   private readonly decorations: SVGGElement;
   private northArrow = false;
   private scaleBar = false;
+  private decorationInsets: DecorationOptions['insets'] = {};
   private _wallStyle: 'solid' | 'hatch' = 'solid';
   private joins: Joins = { corners: {}, junctions: {}, risers: {} };
   private _view: View;
@@ -1204,6 +1210,7 @@ export class H3xPlan {
       {
         north: this.northArrow ? (this.doc.project.meta.north ?? 0) : null,
         scaleBar: this.scaleBar,
+        insets: this.decorationInsets,
       },
       this.prefix,
     );
@@ -1213,6 +1220,18 @@ export class H3xPlan {
   setNorthArrow(on: boolean): void {
     if (this.disposed) return;
     this.northArrow = on;
+    this.refreshDecorations();
+  }
+
+  /** Keeps the north arrow and scale bar this many pixels away from the edges a host covers. */
+  setDecorationInsets(insets: {
+    top?: number;
+    right?: number;
+    bottom?: number;
+    left?: number;
+  }): void {
+    if (this.disposed) return;
+    this.decorationInsets = { ...insets };
     this.refreshDecorations();
   }
 
