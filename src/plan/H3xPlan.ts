@@ -407,6 +407,7 @@ export class H3xPlan {
       roofGeometry: this.dom.roofGeometry,
       openingShapes: this.dom.openingShapes,
       openingEdit: this.openingEdit,
+      ...(this._selection?.kind === 'image' ? { selectedImage: this._selection.id } : {}),
     };
     return hitTest(scene, s);
   }

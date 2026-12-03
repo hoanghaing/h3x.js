@@ -33,6 +33,7 @@ import {
 } from '../../core';
 import { add, dot, leftNormal, scale, sub, tidy } from '../../core/geometry/vec';
 import type { HitTarget } from '../hit';
+import { imageHit } from '../annotations';
 import {
   ROOF_EDGE_PX,
   ROOF_HANDLE_PX,
@@ -328,10 +329,22 @@ export class SelectEditTool implements Tool {
     const plan = this.ctx.plan;
     const pick = (sel: { kind: Selectable; id: Id }): void =>
       press.toggle ? plan.toggleSelection(sel) : plan.select(sel);
-    if (t?.kind === 'openingHandle') pick({ kind: 'opening', id: t.id });
+    const under = this.imageUnderRoom(t, press.plan);
+    if (under) pick(under);
+    else if (t?.kind === 'openingHandle') pick({ kind: 'opening', id: t.id });
     else if (t?.kind === 'axisEnd') pick({ kind: 'axis', id: t.id });
     else if (t && selectable(t.kind)) pick({ kind: t.kind, id: t.id });
     else if (t?.kind !== 'wallLength' && !press.toggle) plan.select(null);
+  }
+
+  /** Rooms are not picked by a click: one over an unlocked image picks the (topmost) image. */
+  private imageUnderRoom(t: HitTarget, p: Vec2): { kind: Selectable; id: Id } | null {
+    if (t?.kind !== 'room') return null;
+    const images = Object.values(this.ctx!.doc.floor.images).filter(
+      (im) => !im.locked && imageHit(im, p),
+    );
+    const top = images[images.length - 1];
+    return top ? { kind: 'image', id: top.id } : null;
   }
 
   onDoubleClick(e: PlanPointerEvent): void {

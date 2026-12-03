@@ -62,6 +62,8 @@ export interface HitScene {
   roofGeometry?: ReadonlyMap<Id, RoofGeometry>;
   /** Opening shapes cached at render time by opening id; missing entries are computed. */
   openingShapes?: ReadonlyMap<Id, OpeningShape>;
+  /** The selected image: picked before the rooms over it. */
+  selectedImage?: Id;
   /** Handles and labels of the selected opening; they are drawn on top and hit first. */
   openingEdit?: OpeningEditHits | null;
 }
@@ -137,21 +139,20 @@ export function hitTest(scene: HitScene, s: ScreenPoint): HitTarget {
     const nearLine = Math.hypot(cp.x - p.x, cp.y - p.y) * view.scale <= WALL_TOLERANCE_PX;
     const nearText =
       Math.hypot(shape.at.x - p.x, shape.at.y - p.y) * view.scale <= DIMENSION_TEXT_REACH_PX;
-    if (nearLine || nearText) return { kind: 'dimension', id: d.id };
+    // Extension lines, on their half next to the dimension line (the other half reaches the
+    // measured points, often on walls).
+    const nearExt = [
+      [d.a, shape.line[0]],
+      [d.b, shape.line[1]],
+    ].some(([from, to]) => {
+      const mid = { x: (from!.x + to!.x) / 2, y: (from!.y + to!.y) / 2 };
+      const q = closestPointOnSegment(p, mid, to!).point;
+      return Math.hypot(q.x - p.x, q.y - p.y) * view.scale <= WALL_TOLERANCE_PX;
+    });
+    if (nearLine || nearText || nearExt) return { kind: 'dimension', id: d.id };
   }
 
   const axes = Object.values(scene.axes ?? {});
-  for (const x of axes) {
-    const [pa, pb] = axisBubbles(x, view);
-    for (const [end, c] of [
-      ['a', pa],
-      ['b', pb],
-    ] as const) {
-      if (Math.hypot(c.x - p.x, c.y - p.y) * view.scale <= AXIS_BUBBLE_PX) {
-        return { kind: 'axisEnd', id: x.id, end };
-      }
-    }
-  }
 
   const openings = Object.values(floor.openings).map((o) => ({
     id: o.id,
@@ -195,6 +196,19 @@ export function hitTest(scene: HitScene, s: ScreenPoint): HitTarget {
   }
   if (nearestWall !== undefined) return { kind: 'wall', id: nearestWall };
 
+  // Axis bubbles come after what they may lie on (openings, walls).
+  for (const x of axes) {
+    const [pa, pb] = axisBubbles(x, view);
+    for (const [end, c] of [
+      ['a', pa],
+      ['b', pb],
+    ] as const) {
+      if (Math.hypot(c.x - p.x, c.y - p.y) * view.scale <= AXIS_BUBBLE_PX) {
+        return { kind: 'axisEnd', id: x.id, end };
+      }
+    }
+  }
+
   for (const item of Object.values(floor.items)) {
     const fp = itemFootprint(item, floor, scene.presets);
     if (fp && pointInPolygon(p, fp)) return { kind: 'item', id: item.id };
@@ -219,6 +233,10 @@ export function hitTest(scene: HitScene, s: ScreenPoint): HitTarget {
       return { kind: 'axis', id: x.id };
     }
   }
+
+  // The selected image is picked before the rooms over it (so it can be dragged there).
+  const chosen = scene.selectedImage ? floor.images?.[scene.selectedImage] : undefined;
+  if (chosen && !chosen.locked && imageHit(chosen, p)) return { kind: 'image', id: chosen.id };
 
   for (const room of Object.values(floor.rooms)) {
     const shape = closedRoomShape(floor, room);
