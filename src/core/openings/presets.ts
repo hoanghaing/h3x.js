@@ -1,5 +1,6 @@
 import type { Opening, OpeningType, PresetInfo, PresetResolver } from '../types';
 import { defaultOpeningType } from './normalize';
+import { ITEM_PRESETS } from '../items/presets';
 
 function make(
   type: OpeningType,
@@ -26,12 +27,13 @@ export const OPENING_PRESETS: Record<string, PresetInfo> = {
   'window-awning-01': make('window-awning', 0.8, 0.6, 1.6),
 };
 
-/** Resolves the host's presets first, then the built-in opening presets. */
+/** Resolves the host's presets first, then the built-in opening presets, then the item presets. */
 export function createPresetResolver(host?: PresetResolver): PresetResolver {
   return (id) => {
     const info = host?.(id);
     if (info) return info;
-    return Object.hasOwn(OPENING_PRESETS, id) ? structuredClone(OPENING_PRESETS[id]) : undefined;
+    if (Object.hasOwn(OPENING_PRESETS, id)) return structuredClone(OPENING_PRESETS[id]);
+    return Object.hasOwn(ITEM_PRESETS, id) ? structuredClone(ITEM_PRESETS[id]) : undefined;
   };
 }
 
