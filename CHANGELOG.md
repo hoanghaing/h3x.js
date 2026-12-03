@@ -30,6 +30,14 @@ Item catalog.
   file fails to load.
 - Plan: `inlineSvgAssets(svg, { fetch? })` inlines a sheet's outside files; `exportPlanPng` runs
   it first (new `fetch` option).
+- Core: resizable items. `PresetInfo.resize { min, max }` and `Item.width` (XML `<item width>`,
+  `<preset resize-min resize-max>`); `addItem` takes `width`, `resizeItem(id, { width, anchor? })`,
+  issue code `invalid-item-width`. Kitchen counters and wardrobes are resizable; new
+  `kitchen-wall-cabinet-01` (symbol `wall-cabinet`); door fronts per module.
+- Core: quantities list items per preset (`ItemQuantity`: count and running length) and
+  `itemCount`; `floorQuantities` / `projectQuantities` take an optional preset resolver.
+- Plan: a selected resizable item shows end handles; dragging one sets its width, the other end
+  staying.
 - 3D: an item whose preset has a GLB model draws it fitted to the item's box and facing its front
   (procedural meshes until it loads, and if it fails); one load per URL. `H3xScene` option
   `loadModel`, `scene.onAssetError`, `loadGlb`, `fitModel`, `measureModel`; core `itemBox`.

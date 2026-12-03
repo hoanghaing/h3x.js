@@ -376,11 +376,16 @@ does every floor in order and adds them up (`totals`).
   area × slabThickness.
 - **Openings** (`OpeningQuantity`): grouped by type, preset, width and height, with `count` and
   `area`, like a door and window schedule.
+- **Items** (`ItemQuantity`): grouped by preset with `count` and `length`, the widths added up:
+  running metres of kitchen counters and wall cabinets. Pass `presets` (`doc.presets`) to size
+  them: `floorQuantities(floor, below, presets)`, `projectQuantities(project, presets)` (default
+  the project's presets, then the built-in ones). `projectQuantities` also adds the rows up in
+  `items`.
 - **Roofs** (`RoofQuantity`): the true area of every face, overhangs included; vertical gable ends
   are left out.
 - **Totals** (`QuantityTotals`): `wallLength`, `wallNetArea`, `wallVolume`, `floorArea`,
   `skirting`, `openingCount`, `openingArea`, `roofArea`, `slabArea`, `slabVolume`,
-  `paintInterior`, `paintExterior`.
+  `paintInterior`, `paintExterior`, `itemCount`.
 
 `estimate(quantities, prices)` prices a floor or a project at unit prices in any one currency (no
 defaults; a key left out is not estimated): `masonry` (wall volume, m³), `plaster` (both paint
@@ -421,6 +426,15 @@ const { embedded, failed } = await embedAssets(doc); // URL files of presets in 
 
 `embedAssets(doc, { fetch? })` copies every preset an item uses whose files are URLs into the
 project, pointing at embedded copies, in one undo step; files that fail stay URLs and are listed.
+
+### Resizable items
+
+A preset with `resize: { min, max }` lets each item set its own width (`item.width`, along the
+item's x; along the wall for wall items): `addItem({ ..., width })`, or
+`resizeItem(id, { width, anchor? })` keeping the centre (default) or the `'start'` / `'end'` end.
+Other widths are rejected (`invalid-item-width`). Built in: `kitchen-counter-01` (0.6–6 m),
+`kitchen-wall-cabinet-01` (wall cabinet at 1.5 m, 0.3–6 m) and `wardrobe-01` (0.6–4 m), with a
+door front per ~0.6 m module. L- and U-shaped kitchens are pieces placed end to end.
 
 ### XML
 

@@ -590,7 +590,7 @@ on('btn-opening', () => {
 on('btn-item', () => {
   useTool(new ItemTool({ preset: itemPresetSelect.value }));
   say(
-    'Đặt đồ: nhấp để đặt (đồ treo tường bám mặt tường gần nhất); Space xoay 90°, giữ Alt để bỏ bám',
+    'Đặt đồ: nhấp để đặt (đồ treo tường bám mặt tường gần nhất); Space xoay 90°, giữ Alt để bỏ bám; chọn tủ bếp rồi kéo ô vuông ở hai đầu để đổi chiều dài',
   );
 });
 itemPresetSelect.addEventListener('change', () => {
