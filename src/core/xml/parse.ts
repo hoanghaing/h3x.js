@@ -339,6 +339,7 @@ function parseFloor(fe: Element): Floor {
     columns: {},
     stairs: {},
     roofs: {},
+    dimensions: {},
   };
   if (floor.slabThickness <= 0) {
     throw new H3xParseError(

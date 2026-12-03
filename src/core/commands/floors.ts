@@ -121,6 +121,7 @@ export function addFloor(opts: {
         columns: {},
         stairs: {},
         roofs: {},
+        dimensions: {},
       };
       for (const r of detectRooms(tmp)) {
         const id = createId();

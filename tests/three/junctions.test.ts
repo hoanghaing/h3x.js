@@ -31,6 +31,7 @@ function floorOf(
     columns: {},
     stairs: {},
     roofs: {},
+    dimensions: {},
   };
 }
 

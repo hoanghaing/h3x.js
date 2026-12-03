@@ -17,6 +17,7 @@ import type { Floor, Id, Issue, PresetResolver, Project } from '../types';
 import { projectFromXML } from '../xml/parse';
 import { projectToXML } from '../xml/serialize';
 import { applyChanges, isProjectLevel, mergeChanges, swapChange } from './changes';
+import { followDimensions } from '../dimensions/follow';
 import type { Command, CommandContext, EntityChange } from './changes';
 import { Emitter } from './emitter';
 import { History, deepEqual } from './history';
@@ -97,6 +98,7 @@ export class H3xDocument {
       columns: {},
       stairs: {},
       roofs: {},
+      dimensions: {},
     };
     return new H3xDocument(
       {
@@ -143,6 +145,7 @@ export class H3xDocument {
       const stairIssues = Object.values(f.stairs).flatMap(validateStairParams);
       if (stairIssues.length > 0) throw new H3xValidationError(stairIssues);
       (f as { roofs?: Floor['roofs'] }).roofs ??= {};
+      (f as { dimensions?: Floor['dimensions'] }).dimensions ??= {};
       const roofIssues = Object.values(f.roofs).flatMap(validateRoofParams);
       if (roofIssues.length > 0) throw new H3xValidationError(roofIssues);
       for (const [id, o] of Object.entries(f.openings)) {
@@ -371,10 +374,14 @@ export class H3xDocument {
    */
   private attempt(cmd: Command): { changes: EntityChange[]; issues: Issue[]; level: number } {
     const level = this.floor.level;
-    const changes = this.stamp(structuredClone(cmd.run(this.ctx())));
-    const bad = numberIssues(changes);
-    if (bad.length > 0) return { changes, issues: bad, level };
-    applyChanges(this._project, changes, 'forward');
+    const own = this.stamp(structuredClone(cmd.run(this.ctx())));
+    const bad = numberIssues(own);
+    if (bad.length > 0) return { changes: own, issues: bad, level };
+    applyChanges(this._project, own, 'forward');
+    // Anchored dimension ends follow moved / removed nodes and axes in the same step.
+    const follow = followDimensions(this._project, own);
+    applyChanges(this._project, follow, 'forward');
+    const changes = [...own, ...follow];
     let issues: Issue[];
     try {
       issues = this.validate(changes);

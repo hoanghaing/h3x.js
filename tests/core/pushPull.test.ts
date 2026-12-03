@@ -180,6 +180,7 @@ describe('pushPullWall', () => {
       columns: {},
       stairs: {},
       roofs: {},
+      dimensions: {},
     });
     oneStep(doc, () => doc.execute(pushPullWall('w', 0.5)));
     expect(count(doc.floor.walls)).toBe(3);
@@ -243,6 +244,7 @@ describe('pushPullWall', () => {
       columns: {},
       stairs: {},
       roofs: {},
+      dimensions: {},
     });
     doc.execute(pushPullWall('w', 0.5));
     expect(count(doc.floor.walls)).toBe(1);

@@ -26,6 +26,7 @@ function floor(
     columns: {},
     stairs: {},
     roofs: {},
+    dimensions: {},
   };
 }
 

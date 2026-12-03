@@ -23,6 +23,7 @@ function emptyFloor(): Floor {
     columns: {},
     stairs: {},
     roofs: {},
+    dimensions: {},
   };
 }
 
