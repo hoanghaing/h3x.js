@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { H3xDocument, addAxis, addLevelMark, type Project } from '../../src/core';
+import {
+  H3xDocument,
+  addAxis,
+  addColumn,
+  addLevelMark,
+  setLocked,
+  type Project,
+} from '../../src/core';
 import { exportPlanSvg } from '../../src/plan/export/svg';
 import { oneRoomFloor, testPresets } from '../fixtures/floors';
 
@@ -67,5 +74,32 @@ describe('exportPlanSvg', () => {
     const r = exportPlanSvg(doc, { scale: 100, paper: 'A4', floorId: 'f1', presets: testPresets });
     expect(r.svg).toContain('data-h3x-kind="wall"');
     expect(() => exportPlanSvg(doc, { scale: 100, paper: 'A4', floorId: 'nope' })).toThrow();
+  });
+
+  it('prints locked objects plainly, masks the title block and uses its own ids', () => {
+    const doc = mk();
+    doc.execute(setLocked({ walls: ['w1'] }, true));
+    const r = exportPlanSvg(doc, { scale: 100, paper: 'A3' });
+    expect(r.svg).not.toContain('id="h3x-plan-');
+    const svg = new DOMParser().parseFromString(r.svg, 'image/svg+xml').documentElement;
+    expect(svg.querySelector('[data-h3x-title] rect')!.getAttribute('fill')).toBe('#fff');
+    expect(svg.querySelector('[class*="-locked"]')).toBeNull(); // only the stylesheet names the class
+    const again = exportPlanSvg(doc, { scale: 100, paper: 'A3' });
+    const ids = (x: string) => [...x.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids(again.svg).some((id) => ids(r.svg).includes(id))).toBe(false);
+  });
+
+  it('frames columns and roofs beyond the walls', () => {
+    const doc = mk();
+    doc.execute(addColumn({ x: 30, y: 2, shape: 'round', width: 0.3 }));
+    expect(exportPlanSvg(doc, { scale: 100, paper: 'A4' }).fits).toBe(false); // 30 m does not fit A4 at 1:100
+  });
+
+  it('rejects scales the plan cannot draw and names the ground floor level 1', () => {
+    const doc = mk();
+    expect(() => exportPlanSvg(doc, { scale: 1000, paper: 'A3' })).toThrow(RangeError);
+    expect(() => exportPlanSvg(doc, { scale: NaN, paper: 'A3' })).toThrow(RangeError);
+    const r = exportPlanSvg(doc, { scale: 100, paper: 'A3' });
+    expect(r.svg).toContain('Floor plan, level 1');
   });
 });

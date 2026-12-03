@@ -1,6 +1,7 @@
 import { H3xDocument, type Id, type PresetResolver } from '../../core';
 import { H3xPlan } from '../H3xPlan';
 import type { StairLabels } from '../stairs';
+import { MAX_SCALE, MIN_SCALE } from '../view';
 import { svgEl } from '../svg';
 import { MM_PER_PX, contentBounds, paperSize, sheetLayout, type Paper, type RectMm } from './sheet';
 
@@ -29,7 +30,7 @@ const DEFAULT_LABELS: TitleLabels = {
   date: 'Date',
   sheet: 'Sheet',
   designer: 'Designer',
-  drawing: (level) => `Floor plan, level ${level}`,
+  drawing: (level) => `Floor plan, level ${level + 1}`,
 };
 
 export interface ExportOptions {
@@ -60,6 +61,9 @@ export interface ExportResult {
   heightMm: number;
 }
 
+/** Numbers each export's class prefix, so ids never clash with a live plan or another sheet on the page. */
+let sheetCount = 0;
+
 const px = (mm: number): number => mm / MM_PER_PX;
 const rectPx = (r: RectMm) => ({
   x: px(r.x),
@@ -74,7 +78,7 @@ function stripEditing(svg: SVGSVGElement, prefix: string): void {
     svg.querySelector(`.${prefix}-layer-${name}`)?.remove();
   }
   svg.querySelector(`.${prefix}-underlay`)?.remove();
-  for (const cls of ['selected', 'invalid', 'rejected', 'warning']) {
+  for (const cls of ['selected', 'invalid', 'rejected', 'warning', 'locked']) {
     for (const el of Array.from(svg.querySelectorAll(`.${prefix}-${cls}`))) {
       el.classList.remove(`${prefix}-${cls}`);
     }
@@ -92,6 +96,7 @@ function titleBlock(r: RectMm, rows: Array<[string, string?]>): SVGGElement {
       width: String(box.width),
       height: String(box.height),
       ...line,
+      fill: '#fff',
     }),
   );
   const rowH = box.height / rows.length;
@@ -158,6 +163,11 @@ export function exportPlanSvg(doc: H3xDocument, opts: ExportOptions): ExportResu
   const W = px(size.width);
   const H = px(size.height);
   const scalePx = px(1000 / opts.scale); // px per m
+  if (!Number.isFinite(scalePx) || scalePx < MIN_SCALE || scalePx > MAX_SCALE) {
+    throw new RangeError(
+      `exportPlanSvg: scale 1:${opts.scale} is outside 1:${px(1000 / MAX_SCALE)}–1:${px(1000 / MIN_SCALE)}`,
+    );
+  }
   const chains = opts.chains ?? true;
 
   const copy = H3xDocument.fromProject(structuredClone(doc.project), {
@@ -175,6 +185,7 @@ export function exportPlanSvg(doc: H3xDocument, opts: ExportOptions): ExportResu
     plan = new H3xPlan(container, copy, {
       grid: false,
       tool: null,
+      classPrefix: `h3x-sheet${++sheetCount}`,
       ...(opts.stairLabels ? { stairLabels: opts.stairLabels } : {}),
     });
     const area = rectPx(sheet.area);

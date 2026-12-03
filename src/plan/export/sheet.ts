@@ -1,4 +1,4 @@
-import type { Floor, Project, Vec2 } from '../../core';
+import { stairBay, type Floor, type Project, type Vec2 } from '../../core';
 
 export type PaperName = 'A4' | 'A3' | 'A2' | 'A1';
 export type Paper = PaperName | { width: number; height: number };
@@ -78,6 +78,17 @@ export function contentBounds(
   for (const x of Object.values(project.axes ?? {})) pts.push(x.a, x.b);
   for (const d of Object.values(floor.dimensions)) pts.push(d.a, d.b);
   for (const m of Object.values(floor.levelMarks)) pts.push(m);
+  for (const c of Object.values(floor.columns)) {
+    const r = Math.max(c.width, c.depth ?? c.width) / 2;
+    pts.push({ x: c.x - r, y: c.y - r }, { x: c.x + r, y: c.y + r });
+  }
+  for (const it of Object.values(floor.items)) if (it.mount === 'floor') pts.push(it);
+  for (const s of Object.values(floor.stairs)) pts.push(...stairBay(s));
+  for (const r of Object.values(floor.roofs)) {
+    const o = Math.max(r.overhang ?? 0, 0);
+    for (const p of r.points ?? [])
+      pts.push({ x: p.x - o, y: p.y - o }, { x: p.x + o, y: p.y + o });
+  }
   for (const t of Object.values(floor.texts)) {
     const w = Math.max(...t.text.split('\n').map((l) => l.length)) * t.size * 0.6;
     pts.push(t, { x: t.x + w, y: t.y + t.size });
