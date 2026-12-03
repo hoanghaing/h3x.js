@@ -50,6 +50,7 @@ export function oneRoomFloor(): Floor {
     dimensions: {},
     levelMarks: {},
     texts: {},
+    images: {},
   };
 }
 
@@ -89,6 +90,7 @@ export function twoRoomFloor(): Floor {
     dimensions: {},
     levelMarks: {},
     texts: {},
+    images: {},
   };
 }
 

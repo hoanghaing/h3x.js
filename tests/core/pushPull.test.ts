@@ -183,6 +183,7 @@ describe('pushPullWall', () => {
       dimensions: {},
       levelMarks: {},
       texts: {},
+      images: {},
     });
     oneStep(doc, () => doc.execute(pushPullWall('w', 0.5)));
     expect(count(doc.floor.walls)).toBe(3);
@@ -249,6 +250,7 @@ describe('pushPullWall', () => {
       dimensions: {},
       levelMarks: {},
       texts: {},
+      images: {},
     });
     doc.execute(pushPullWall('w', 0.5));
     expect(count(doc.floor.walls)).toBe(1);

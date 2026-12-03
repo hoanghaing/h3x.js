@@ -26,6 +26,7 @@ function emptyFloor(): Floor {
     dimensions: {},
     levelMarks: {},
     texts: {},
+    images: {},
   };
 }
 

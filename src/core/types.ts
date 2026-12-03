@@ -226,6 +226,21 @@ export interface TextNote {
   size: number;
   rotation: number;
 }
+/** A reference image under a floor: centre `x, y` and size in m, rotation degrees counter-clockwise. */
+export interface FloorImage {
+  id: Id;
+  /** Data URL or URL of the picture. */
+  href: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  /** 0 to 1. */
+  opacity: number;
+  /** Locked images are never picked in the plan. */
+  locked?: boolean;
+}
 export interface Floor {
   id: Id;
   level: number;
@@ -244,6 +259,7 @@ export interface Floor {
   dimensions: Record<Id, Dimension>;
   levelMarks: Record<Id, LevelMark>;
   texts: Record<Id, TextNote>;
+  images: Record<Id, FloorImage>;
 }
 export type FloorProps = Pick<Floor, 'id' | 'level' | 'elevation' | 'wallHeight' | 'slabThickness'>;
 export interface ProjectMeta {
@@ -282,6 +298,7 @@ export type EntityKind =
   | 'dimension'
   | 'levelMark'
   | 'text'
+  | 'image'
   | 'site'
   | 'axis'
   | 'meta'

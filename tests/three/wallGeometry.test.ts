@@ -33,6 +33,7 @@ function isolatedFloor(): Floor {
     dimensions: {},
     levelMarks: {},
     texts: {},
+    images: {},
   };
 }
 

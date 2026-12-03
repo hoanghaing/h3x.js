@@ -49,6 +49,7 @@ function project(): Project {
     dimensions: {},
     levelMarks: {},
     texts: {},
+    images: {},
   });
   return {
     version: 1,

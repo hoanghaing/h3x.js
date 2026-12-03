@@ -93,6 +93,14 @@ export {
   updateLevelMark,
   updateText,
 } from './commands/annotations';
+export {
+  DEFAULT_IMAGE_OPACITY,
+  addImage,
+  calibrateImage,
+  removeImage,
+  updateImage,
+  type ImageInput,
+} from './commands/images';
 export { addStair, updateStair, removeStair, validateStairParams } from './commands/stairs';
 export {
   addRoof,
