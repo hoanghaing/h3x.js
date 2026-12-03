@@ -87,6 +87,12 @@ function stripEditing(svg: SVGSVGElement, prefix: string): void {
   }
 }
 
+/** `text` cut with an ellipsis to about `width` (estimated glyph width 0.55 em). */
+function fitText(text: string, width: number, fontPx: number): string {
+  const max = Math.floor(width / (fontPx * 0.55));
+  return text.length <= max ? text : `${text.slice(0, Math.max(0, max - 1)).trimEnd()}…`;
+}
+
 function titleBlock(r: RectMm, rows: Array<[string, string?]>): SVGGElement {
   const box = rectPx(r);
   const g = svgEl('g', { 'data-h3x-title': '' });
@@ -124,7 +130,11 @@ function titleBlock(r: RectMm, rows: Array<[string, string?]>): SVGGElement {
       'font-weight': big ? 'bold' : 'normal',
       'font-family': 'system-ui, sans-serif',
     });
-    text.textContent = left;
+    text.textContent = fitText(
+      left,
+      (right !== undefined ? 0.6 : 1) * box.width - px(4),
+      px(big ? 3.5 : 2.5),
+    );
     g.append(text);
     if (right !== undefined) {
       const split = box.x + box.width * 0.6;
@@ -144,7 +154,7 @@ function titleBlock(r: RectMm, rows: Array<[string, string?]>): SVGGElement {
         'font-size': String(px(2.5)),
         'font-family': 'system-ui, sans-serif',
       });
-      t2.textContent = right;
+      t2.textContent = fitText(right, 0.4 * box.width - px(4), px(2.5));
       g.append(t2);
     }
   });
@@ -190,8 +200,15 @@ export function exportPlanSvg(doc: H3xDocument, opts: ExportOptions): ExportResu
       classPrefix: `h3x-sheet${++sheetCount}`,
       ...(opts.stairLabels ? { stairLabels: opts.stairLabels } : {}),
     });
-    const area = rectPx(sheet.area);
     const b = contentBounds(copy.project, copy.floor, { scale: opts.scale, chains });
+    const w = (b.max.x - b.min.x) * scalePx;
+    const h = (b.max.y - b.min.y) * scalePx;
+    const fitsIn = (r: { width: number; height: number }): boolean =>
+      w <= r.width + 1e-6 && h <= r.height + 1e-6;
+    // Above the title block (full width), else beside it (full height).
+    const regions = [rectPx(sheet.area), rectPx(sheet.side)];
+    const area = regions.find(fitsIn) ?? regions[0]!;
+    const fits = fitsIn(area);
     const centre = { x: (b.min.x + b.max.x) / 2, y: (b.min.y + b.max.y) / 2 };
     const acx = area.x + area.width / 2;
     const acy = area.y + area.height / 2;
@@ -200,9 +217,6 @@ export function exportPlanSvg(doc: H3xDocument, opts: ExportOptions): ExportResu
       cx: centre.x - (acx - W / 2) / scalePx,
       cy: centre.y + (acy - H / 2) / scalePx,
     });
-    const fits =
-      (b.max.x - b.min.x) * scalePx <= area.width + 1e-6 &&
-      (b.max.y - b.min.y) * scalePx <= area.height + 1e-6;
     plan.setDimensionChains(chains);
     plan.setWallStyle(opts.wallStyle ?? 'hatch');
     const frame = rectPx(sheet.frame);
@@ -223,6 +237,7 @@ export function exportPlanSvg(doc: H3xDocument, opts: ExportOptions): ExportResu
     out.setAttribute('height', `${size.height}mm`);
     out.setAttribute('viewBox', `0 0 ${W} ${H}`);
     out.removeAttribute('style');
+    out.removeAttribute('tabindex');
 
     // Clip the drawing to the frame.
     const clipId = `${prefix}-sheet-clip`;

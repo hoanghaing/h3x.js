@@ -40,7 +40,7 @@ export function exportPlanPng(
   });
 }
 
-/** How long (ms) the print frame stays after printing started; the dialog blocks until then in most browsers. */
+/** Fallback (ms) for removing the print frame when the browser sends no afterprint. */
 const PRINT_FRAME_MS = 30_000;
 
 /**
@@ -56,16 +56,30 @@ export function printPlan(
   iframe.style.cssText =
     'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
   document.body.appendChild(iframe);
-  const doc = iframe.contentDocument!;
+  const done = (): void => iframe.remove();
+  const doc = iframe.contentDocument;
+  if (!doc) {
+    done();
+    throw new Error('printPlan: the print frame has no document');
+  }
   doc.open();
   doc.write(
     `<!doctype html><html><head><meta charset="utf-8"><style>@page { size: ${opts.widthMm}mm ${opts.heightMm}mm; margin: 0; } html, body { margin: 0; padding: 0; } svg { display: block; width: ${opts.widthMm}mm; height: ${opts.heightMm}mm; }</style></head><body>${svg}</body></html>`,
   );
   doc.close();
   setTimeout(() => {
-    iframe.contentWindow?.focus();
-    iframe.contentWindow?.print();
-    setTimeout(() => iframe.remove(), PRINT_FRAME_MS);
+    const win = iframe.contentWindow;
+    if (!win) return done();
+    // Removed when printing ends; the timer is a fallback for browsers without afterprint.
+    win.addEventListener('afterprint', done, { once: true });
+    setTimeout(done, PRINT_FRAME_MS);
+    try {
+      win.focus();
+      win.print();
+    } catch (e) {
+      done();
+      throw e;
+    }
   }, 50);
   return iframe;
 }

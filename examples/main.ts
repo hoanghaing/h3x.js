@@ -533,7 +533,8 @@ function exportSheet() {
     titleLabels: { scale: 'Tỉ lệ', date: 'Ngày', sheet: 'Bản vẽ', designer: 'Thiết kế' },
   });
   if (!r.fits) say(`Bản vẽ không vừa khổ ${paper} ở tỉ lệ 1:${scale}`, true);
-  return { ...r, name: `mat-bang-tang-${level + 1}-1-${scale}` };
+  const floorName = level < 0 ? `ham-${-level}` : `tang-${level + 1}`;
+  return { ...r, name: `mat-bang-${floorName}-1-${scale}` };
 }
 function download(blob: Blob, name: string): void {
   const a = document.createElement('a');
