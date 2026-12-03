@@ -49,6 +49,8 @@ export { DrawSiteTool } from './tools/DrawSiteTool';
 export { ColumnTool, type ColumnToolOptions } from './tools/ColumnTool';
 export { AxisTool, nextAxisNumber } from './tools/AxisTool';
 export { DimensionTool, endFromSnap } from './tools/DimensionTool';
+export { LevelMarkTool, type LevelMarkToolOptions } from './tools/LevelMarkTool';
+export { TextTool, type TextToolOptions } from './tools/TextTool';
 export { RoofTool, type RoofToolOptions } from './tools/RoofTool';
 export { StairTool, type StairToolOptions } from './tools/StairTool';
 export { OpeningTool, type OpeningToolOptions } from './tools/OpeningTool';
