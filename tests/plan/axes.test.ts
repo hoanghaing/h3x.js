@@ -141,4 +141,13 @@ describe('axes in the plan', () => {
     expect(cols).toHaveLength(1);
     expect(cols[0]).toMatchObject({ x: 6, y: 2 });
   });
+
+  it('draws axes above room fills, below walls', () => {
+    const { plan } = planOf();
+    const order = Array.from(plan.svg.querySelectorAll('g[class*="-layer-"]')).map((g) =>
+      g.getAttribute('class')!.replace('h3x-plan-layer-', ''),
+    );
+    expect(order.indexOf('axes')).toBeGreaterThan(order.indexOf('rooms'));
+    expect(order.indexOf('axes')).toBeLessThan(order.indexOf('walls'));
+  });
 });

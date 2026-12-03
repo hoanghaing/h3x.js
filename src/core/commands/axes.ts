@@ -132,6 +132,7 @@ export function createAxisGrid(o: AxisGridOptions): Command & { createdIds: Id[]
         gaps.length === 0 ||
         gaps.some((g) => !(g > 0) || !Number.isFinite(g)) ||
         !(over >= 0) ||
+        !Number.isFinite(over) ||
         ![o.origin.x, o.origin.y, o.angle ?? 0].every(Number.isFinite)
       ) {
         throw fail('axis-invalid', [], 'Axis grid needs positive spacings');
@@ -171,6 +172,7 @@ export function createAxisGrid(o: AxisGridOptions): Command & { createdIds: Id[]
         out.push({ id: ids[out.length]!, label, a: at(-over, y), b: at(uMax + over, y) });
       }
       for (const x of out) {
+        checkLine(x.id, x.a, x.b);
         if (ctx.project.axes?.[x.id])
           throw fail('duplicate-id', [x.id], `Id ${x.id} is already used`);
       }

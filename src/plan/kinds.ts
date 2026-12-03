@@ -6,8 +6,8 @@ import type { OpeningShape } from './openings';
 export const LAYERS = [
   'grid',
   'site',
-  'axes',
   'rooms',
+  'axes',
   'stairs',
   'walls',
   'joins',

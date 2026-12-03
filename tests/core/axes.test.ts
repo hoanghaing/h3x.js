@@ -170,5 +170,12 @@ describe('axis grid helper', () => {
     expect(code(g([-1], []))).toBe('axis-invalid');
     expect(code(g([], []))).toBe('axis-invalid');
     expect(code(g([NaN], []))).toBe('axis-invalid');
+    const one = (overhang: number) => () =>
+      doc.execute(
+        createAxisGrid({ origin: { x: 0, y: 0 }, xSpacings: [4], ySpacings: [], overhang }),
+      );
+    expect(code(one(0))).toBe('axis-invalid'); // zero-length lines
+    expect(code(one(Infinity))).toBe('axis-invalid');
+    expect(doc.project.axes).toBeUndefined();
   });
 });
