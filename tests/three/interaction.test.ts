@@ -2,6 +2,7 @@
 import { Vector3, type Camera, type Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  addItem,
   H3xDocument,
   moveNode,
   type Floor,
@@ -555,6 +556,30 @@ describe('H3xViewer editing', () => {
     t.up(at);
     expect(Object.keys(t.doc.floor.openings)).toHaveLength(2);
     expect(t.viewer.selection).toEqual({ kind: 'opening', id: added[0]!.id });
+  });
+
+  it('a switch on the wall face counts as its wall when placing', () => {
+    const t = setup({ editing: true });
+    t.look(SOUTH_EAST, ORIGIN);
+    // On w2's outer face (world x 4.1 .. 4.12), 0.3 .. 0.38 high, at plan y 2.5.
+    t.doc.execute(
+      addItem({
+        mount: 'wall',
+        preset: 'switch-01',
+        wall: 'w2',
+        side: 'right',
+        offset: 2.5,
+        elevation: 0.3,
+      }),
+    );
+    expect(t.scene.root.getObjectByName('h3x-items')!.children.length).toBe(1);
+    t.viewer.setPlacement({ preset: 'window-01' });
+    const at = new Vector3(4.12, 0.34, -2.5);
+    t.move(at);
+    t.down(at);
+    t.up(at);
+    const added = Object.values(t.doc.floor.openings).filter((o) => o.id !== 'o1');
+    expect(added.map((o) => o.wall)).toEqual(['w2']);
   });
 
   it('a placement press on empty space leaves it to orbit', () => {
