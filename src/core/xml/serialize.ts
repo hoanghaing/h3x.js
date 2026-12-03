@@ -2,6 +2,8 @@ import { FORMAT_VERSION, XML_DECIMALS } from '../constants';
 import { H3xValidationError } from '../errors';
 import { formatRoofEdge } from '../roofs/edges';
 import type {
+  Asset,
+  ProjectPreset,
   Column,
   Dimension,
   Floor,
@@ -315,6 +317,44 @@ function indentXml(xml: string): string {
     .join('\n');
 }
 
+function assetEl(a: Asset): string {
+  return el('asset', [
+    ['id', a.id],
+    ['mime', a.mime],
+    ['name', a.name],
+    ['data', a.data],
+  ]);
+}
+
+function presetEl(p: ProjectPreset): string {
+  const files = p.assets;
+  const kids =
+    files && (files.symbol !== undefined || files.model !== undefined || files.fit !== undefined)
+      ? [
+          el('assets', [
+            ['symbol', files.symbol],
+            ['model', files.model],
+            ['fit', files.fit],
+          ]),
+        ]
+      : undefined;
+  return el(
+    'preset',
+    [
+      ['id', p.id],
+      ['name', p.name],
+      ['mount', p.mount],
+      ['w', p.footprint.w],
+      ['d', p.footprint.d],
+      ['h', p.footprint.h],
+      ['layer', p.layer],
+      ['symbol', p.symbol],
+      ['elevation', p.elevation],
+    ],
+    kids,
+  );
+}
+
 export function projectToXML(p: Project, opts: { pretty?: boolean } = {}): string {
   const body = [
     el('meta', [
@@ -324,6 +364,8 @@ export function projectToXML(p: Project, opts: { pretty?: boolean } = {}): strin
     ]),
     ...(p.site ? [siteEl(p.site)] : []),
     ...byId(p.axes ?? {}).map(axisEl),
+    ...byId(p.assets ?? {}).map(assetEl),
+    ...byId(p.presets ?? {}).map(presetEl),
     ...p.floors.map(floorEl),
   ];
   const root = `<h3x version="${p.version ?? FORMAT_VERSION}" unit="${esc(p.unit)}">\n${body.join('\n')}\n</h3x>`;

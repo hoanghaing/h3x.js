@@ -13,7 +13,13 @@ import { normalizeOpening, type RawOpening } from '../openings/normalize';
 import { validateOpeningParams } from '../openings/params';
 import { parseRoofEdge } from '../roofs/edges';
 import { signedArea } from '../geometry/polygon';
+import { ASSET_MIMES, assetIdOf } from '../assets/resolve';
+import { ITEM_SYMBOLS } from '../items/presets';
 import type {
+  Asset,
+  ItemSymbol,
+  PresetAssets,
+  ProjectPreset,
   Column,
   Stair,
   DimEnd,
@@ -359,6 +365,92 @@ function parseAxes(els: Element[]): Record<Id, GridAxis> | undefined {
   return out;
 }
 
+function parseAssets(els: Element[]): Record<Id, Asset> | undefined {
+  if (els.length === 0) return undefined;
+  const out: Record<Id, Asset> = {};
+  for (const e of els) {
+    const id = req(e, 'id');
+    const mime = req(e, 'mime');
+    const data = req(e, 'data');
+    if (out[id])
+      throw new H3xParseError(`duplicate asset id "${id}"`, { element: 'asset', attribute: 'id' });
+    if (!(ASSET_MIMES as readonly string[]).includes(mime)) {
+      throw new H3xParseError(`<asset id="${id}"> has an unsupported mime "${mime}"`, {
+        element: 'asset',
+        attribute: 'mime',
+      });
+    }
+    if (!data.startsWith(`data:${mime};base64,`)) {
+      throw new H3xParseError(`<asset id="${id}"> data is not a base64 data URL of ${mime}`, {
+        element: 'asset',
+        attribute: 'data',
+      });
+    }
+    const name = opt(e, 'name');
+    out[id] = { id, mime, data, ...(name !== undefined ? { name } : {}) };
+  }
+  return out;
+}
+
+function parsePresets(
+  els: Element[],
+  assets: Record<Id, Asset> | undefined,
+): Record<Id, ProjectPreset> | undefined {
+  if (els.length === 0) return undefined;
+  const out: Record<Id, ProjectPreset> = {};
+  for (const e of els) {
+    const bad = (message: string, attribute?: string): H3xParseError =>
+      new H3xParseError(message, { element: 'preset', ...(attribute ? { attribute } : {}) });
+    const id = req(e, 'id');
+    if (out[id]) throw bad(`duplicate preset id "${id}"`, 'id');
+    const mount = req(e, 'mount');
+    if (mount !== 'floor' && mount !== 'wall' && mount !== 'ceiling') {
+      throw bad(`<preset id="${id}"> mount must be floor, wall or ceiling`, 'mount');
+    }
+    const footprint = { w: num(e, 'w'), d: num(e, 'd'), h: num(e, 'h') };
+    for (const k of ['w', 'd', 'h'] as const) {
+      if (!(footprint[k] > 0)) throw bad(`<preset id="${id}"> ${k} must be above 0`, k);
+    }
+    const p: ProjectPreset = { id, mount, footprint };
+    const name = opt(e, 'name');
+    if (name !== undefined) p.name = name;
+    const layer = opt(e, 'layer');
+    if (layer !== undefined) {
+      if (layer !== 'covering') throw bad(`<preset id="${id}"> layer must be covering`, 'layer');
+      p.layer = layer;
+    }
+    const symbol = opt(e, 'symbol');
+    if (symbol !== undefined) {
+      if (!(ITEM_SYMBOLS as readonly string[]).includes(symbol)) {
+        throw bad(`<preset id="${id}"> has an unknown symbol "${symbol}"`, 'symbol');
+      }
+      p.symbol = symbol as ItemSymbol;
+    }
+    if (e.getAttribute('elevation') !== null) p.elevation = num(e, 'elevation');
+    const files = children(e, 'assets')[0];
+    if (files) {
+      const fit = opt(files, 'fit');
+      if (fit !== undefined && fit !== 'stretch' && fit !== 'uniform') {
+        throw bad(`<preset id="${id}"> fit must be stretch or uniform`, 'fit');
+      }
+      const a: PresetAssets = {};
+      for (const k of ['symbol', 'model'] as const) {
+        const ref = opt(files, k);
+        if (ref === undefined) continue;
+        const assetId = assetIdOf(ref);
+        if (assetId !== undefined && !assets?.[assetId]) {
+          throw bad(`<preset id="${id}"> uses missing asset "${assetId}"`, k);
+        }
+        a[k] = ref;
+      }
+      if (fit !== undefined) a.fit = fit;
+      p.assets = a;
+    }
+    out[id] = p;
+  }
+  return out;
+}
+
 function parseSite(e: Element): Site {
   const bad = (message: string): H3xParseError =>
     new H3xParseError(message, { element: 'site', attribute: 'points' });
@@ -647,6 +739,8 @@ export function projectFromXML(xml: string): Project {
   }
   const site = siteEls[0] ? parseSite(siteEls[0]) : undefined;
   const axes = parseAxes(children(root, 'axis'));
+  const assets = parseAssets(children(root, 'asset'));
+  const presets = parsePresets(children(root, 'preset'), assets);
   for (const f of floors) dropLostAnchors(f, axes);
   return {
     version,
@@ -659,5 +753,7 @@ export function projectFromXML(xml: string): Project {
     floors,
     ...(site ? { site } : {}),
     ...(axes ? { axes } : {}),
+    ...(presets ? { presets } : {}),
+    ...(assets ? { assets } : {}),
   };
 }

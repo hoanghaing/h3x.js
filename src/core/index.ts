@@ -66,7 +66,7 @@ export { openingClearances } from './openings/clearance';
 export type { OpeningClearances } from './openings/clearance';
 export { normalizeOpening } from './openings/normalize';
 export { OPENING_PRESETS, createPresetResolver, presetOpening } from './openings/presets';
-export { ITEM_PRESETS } from './items/presets';
+export { ITEM_PRESETS, ITEM_SYMBOLS } from './items/presets';
 export { addColumn, moveColumn, removeColumn, setSite } from './commands/columns';
 export {
   addAxis,

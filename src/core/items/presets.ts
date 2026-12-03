@@ -9,6 +9,22 @@ const item = (
   extra: Partial<PresetInfo> = {},
 ): PresetInfo => ({ mount, symbol, footprint: { w, d, h }, ...extra });
 
+/** Every plan symbol an item preset may name. */
+export const ITEM_SYMBOLS: readonly ItemSymbol[] = [
+  'outlet',
+  'switch',
+  'light',
+  'basin',
+  'table',
+  'chair',
+  'sofa',
+  'bed',
+  'wardrobe',
+  'counter',
+  'wc',
+  'rug',
+];
+
 /** Built-in furniture and fixtures (width × depth × height in metres), drawn with their own symbols. */
 export const ITEM_PRESETS: Record<string, PresetInfo> = {
   'outlet-01': item('wall', 'outlet', 0.08, 0.02, 0.08, { elevation: 0.3 }),
