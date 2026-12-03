@@ -145,6 +145,22 @@ export function itemSymbolPaths(symbol: ItemSymbol | undefined, w: number, d: nu
 }
 
 /**
+ * Transform placing a symbol file (drawn in top view with the item's front at the bottom of the
+ * image) as a `w` × `d` image at 0,0 in the item frame `fp`, so it is not mirrored on screen: the
+ * image is turned half a turn in a right-handed frame and flipped back in a mirrored one.
+ */
+export function itemImageTransform(fp: readonly Vec2[]): string {
+  const { transform, w, d } = itemFrame(fp);
+  const [p0, p1, , p3] = fp as [Vec2, Vec2, Vec2, Vec2];
+  const handed = (p1.x - p0.x) * (p3.y - p0.y) - (p1.y - p0.y) * (p3.x - p0.x);
+  const place =
+    handed >= 0
+      ? `matrix(-1,0,0,1,${n(w / 2)},${n(-d / 2)})`
+      : `matrix(1,0,0,1,${n(-w / 2)},${n(-d / 2)})`;
+  return `${transform} ${place}`;
+}
+
+/**
  * SVG transform from an item's frame to the plan, read from its footprint (corners in the
  * `obbCorners` order: back-left, back-right, front-right, front-left), with its width and depth.
  */

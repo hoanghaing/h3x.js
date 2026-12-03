@@ -1,7 +1,9 @@
 /// <reference types="vite/client" />
 import {
   H3xDocument,
+  addAsset,
   addFloor,
+  setPreset,
   applyOpeningPreset,
   applyRoofPreset,
   isWarningIssue,
@@ -44,7 +46,7 @@ import {
   type Tool,
   type WallReference,
 } from 'h3x/plan';
-import { H3xScene, H3xViewer, type H3xViewMode } from 'h3x/three';
+import { H3xScene, H3xViewer, measureModel, type H3xViewMode } from 'h3x/three';
 import layoutXml from './layouts/nha-ong-4x16.h3x?raw';
 import townhouseXml from './layouts/townhouse-3f.xml?raw';
 import trapezoidXml from './layouts/townhouse-trapezoid.xml?raw';
@@ -593,6 +595,72 @@ on('btn-item', () => {
 });
 itemPresetSelect.addEventListener('change', () => {
   itemTool?.setOptions({ preset: itemPresetSelect.value });
+});
+// An uploaded SVG symbol is embedded in the project and becomes a project preset: a copy of the
+// selected preset that draws the file in the plan (saved with the project's XML).
+const itemSymbolInput = document.getElementById('in-item-symbol') as HTMLInputElement;
+itemSymbolInput.addEventListener('change', () => {
+  const file = itemSymbolInput.files?.[0];
+  itemSymbolInput.value = '';
+  const base = doc.presets(itemPresetSelect.value);
+  if (!file || !base) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const data = String(reader.result).replace(/^data:[^;,]*/, 'data:image/svg+xml');
+    const id = `upload-${Date.now().toString(36)}`;
+    const name = file.name.replace(/\.svg$/i, '');
+    const asset = doc.tryExecute(addAsset({ id, mime: 'image/svg+xml', data, name: file.name }));
+    if (!asset.ok) return say(`Không đọc được SVG: ${asset.issues[0]?.message ?? ''}`, true);
+    run(
+      setPreset({
+        ...base,
+        id,
+        name,
+        assets: { ...base.assets, symbol: `asset:${id}`, fit: 'uniform' },
+      }),
+      `Đã thêm mẫu "${name}" — chọn "Đặt đồ" để đặt`,
+    );
+    if (!doc.project.presets?.[id]) return;
+    itemPresetSelect.add(new Option(name, id));
+    itemPresetSelect.value = id;
+    itemTool?.setOptions({ preset: id });
+  };
+  reader.readAsDataURL(file);
+});
+// An uploaded GLB model is embedded too; its measured size becomes the new preset's footprint.
+const itemModelInput = document.getElementById('in-item-model') as HTMLInputElement;
+itemModelInput.addEventListener('change', async () => {
+  const file = itemModelInput.files?.[0];
+  itemModelInput.value = '';
+  const base = doc.presets(itemPresetSelect.value);
+  if (!file || !base || base.mount === 'opening') return;
+  const bytes = await file.arrayBuffer();
+  let size: { w: number; d: number; h: number };
+  try {
+    size = await measureModel(bytes);
+  } catch {
+    return say('Không đọc được mô hình GLB', true);
+  }
+  const round = (n: number): number => Math.max(0.01, Math.round(n * 100) / 100);
+  let binary = '';
+  const view = new Uint8Array(bytes);
+  for (let i = 0; i < view.length; i += 0x8000) {
+    binary += String.fromCharCode(...view.subarray(i, i + 0x8000));
+  }
+  const id = `upload-${Date.now().toString(36)}`;
+  const name = file.name.replace(/\.glb$/i, '');
+  const data = `data:model/gltf-binary;base64,${btoa(binary)}`;
+  const asset = doc.tryExecute(addAsset({ id, mime: 'model/gltf-binary', data, name: file.name }));
+  if (!asset.ok) return say(`Không thêm được GLB: ${asset.issues[0]?.message ?? ''}`, true);
+  const footprint = { w: round(size.w), d: round(size.d), h: round(size.h) };
+  run(
+    setPreset({ ...base, id, name, footprint, assets: { ...base.assets, model: `asset:${id}` } }),
+    `Đã thêm mẫu "${name}" (${footprint.w} × ${footprint.d} × ${footprint.h} m)`,
+  );
+  if (!doc.project.presets?.[id]) return;
+  itemPresetSelect.add(new Option(name, id));
+  itemPresetSelect.value = id;
+  itemTool?.setOptions({ preset: id });
 });
 // A new preset replaces the selected door or window's preset at once (same wall and centre) and
 // applies to the next ones the tool places.

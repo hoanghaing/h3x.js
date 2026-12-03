@@ -1,13 +1,16 @@
+import { inlineSvgAssets } from './assets';
 import { pngSize } from './sheet';
 
 /**
  * Renders an exported sheet (`exportPlanSvg(...).svg`) to a PNG at `dpi` (default 150). Browser only:
- * it draws the SVG on a canvas.
+ * it draws the SVG on a canvas. Outside files (item symbol files by URL) are inlined first
+ * (`inlineSvgAssets`, with `fetch` if given), since an SVG drawn as an image loads none.
  */
-export function exportPlanPng(
-  svg: string,
-  opts: { widthMm: number; heightMm: number; dpi?: number },
+export async function exportPlanPng(
+  sheet: string,
+  opts: { widthMm: number; heightMm: number; dpi?: number; fetch?: typeof fetch },
 ): Promise<Blob> {
+  const svg = await inlineSvgAssets(sheet, opts.fetch ? { fetch: opts.fetch } : {});
   const { width, height } = pngSize(opts.widthMm, opts.heightMm, opts.dpi ?? 150);
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   return new Promise<Blob>((resolve, reject) => {

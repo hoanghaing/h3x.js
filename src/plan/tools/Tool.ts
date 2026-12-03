@@ -1,5 +1,6 @@
 import type { H3xDocument, Id, OpeningGeometry, PlacementGuide, Vec2 } from '../../core';
 import type { H3xPlan } from '../H3xPlan';
+import type { GhostImage } from '../overlay';
 import type { HitTarget } from '../hit';
 import type { DrawSnapResult, SnapMark, SnapResult } from '../snap';
 import type { ScreenPoint } from '../types';
@@ -48,7 +49,7 @@ export interface ToolContext {
     g:
       | OpeningGeometry
       | { at: Vec2; width: number }
-      | { outline: readonly Vec2[]; symbol?: string }
+      | { outline: readonly Vec2[]; symbol?: string; image?: GhostImage }
       | null,
     invalid?: boolean,
     guides?: readonly PlacementGuide[],

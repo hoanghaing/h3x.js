@@ -5,6 +5,7 @@ import {
   addItem,
   moveItem,
   removeItem,
+  setPreset,
   type Floor,
   type Project,
 } from '../../src/core';
@@ -71,6 +72,19 @@ describe('items in 3D', () => {
     doc.undo();
     doc.undo();
     expect(itemMeshes(scene, b.createdId)).toEqual([]);
+    scene.dispose();
+  });
+
+  it('redraws items when their project preset changes', () => {
+    const doc = makeDoc();
+    const scene = new H3xScene(doc);
+    const box = { id: 'crate', mount: 'floor' as const, footprint: { w: 1, d: 1, h: 0.5 } };
+    doc.execute(setPreset(box));
+    const cmd = addItem({ mount: 'floor', preset: 'crate', x: 2, y: 2, rotation: 0 });
+    doc.execute(cmd);
+    expect(bounds(itemMeshes(scene, cmd.createdId)).max.y).toBeCloseTo(0.5);
+    doc.execute(setPreset({ ...box, footprint: { w: 1, d: 1, h: 0.9 } }));
+    expect(bounds(itemMeshes(scene, cmd.createdId)).max.y).toBeCloseTo(0.9);
     scene.dispose();
   });
 

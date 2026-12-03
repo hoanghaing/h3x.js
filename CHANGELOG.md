@@ -18,6 +18,21 @@ Item catalog.
   `scene.getItemMeshes(id, floorId?)`, `ITEM_ROLES`, `MaterialLibrary.item(role)`.
 - Plan: the select tool drags a single item (wall items slide along their wall), **Space** turns
   a selected floor / ceiling item and the arrow keys nudge it.
+- Core: project presets and embedded files. `Project.presets` (`ProjectPreset`) and
+  `Project.assets` (`Asset`: an SVG symbol or GLB model as a data URL) are saved in XML
+  (`<preset>`, `<asset>`); a preset's `assets` (`{ symbol?, model?, fit? }`) name a file by URL or
+  as `asset:<id>`. Commands `setPreset`, `removePreset`, `addAsset`, `removeAsset`;
+  `resolveAssetUrl(project, ref)`. Presets resolve host first, then the project's, then built-in.
+- Core: `embedAssets(doc, { fetch? })` fetches the URL files of presets in use and embeds them,
+  so the project opens anywhere; one undo step, failures listed and left as URLs.
+- Plan: an item whose preset has a symbol file draws it fitted to the footprint (`fit` stretch or
+  uniform, never mirrored), in the item tool ghost too; the built-in drawing comes back when the
+  file fails to load.
+- Plan: `inlineSvgAssets(svg, { fetch? })` inlines a sheet's outside files; `exportPlanPng` runs
+  it first (new `fetch` option).
+- 3D: an item whose preset has a GLB model draws it fitted to the item's box and facing its front
+  (procedural meshes until it loads, and if it fails); one load per URL. `H3xScene` option
+  `loadModel`, `scene.onAssetError`, `loadGlb`, `fitModel`, `measureModel`; core `itemBox`.
 
 Quantities.
 

@@ -48,7 +48,10 @@ export {
   removeOpening,
 } from './commands/openings';
 export { addItem, moveItem, removeItem } from './commands/objects';
-export { itemSolids, type ItemRole, type ItemSolid } from './items/solids';
+export { addAsset, removeAsset, removePreset, setPreset } from './commands/assets';
+export { ASSET_MIMES, ASSET_PREFIX, assetIdOf, resolveAssetUrl } from './assets/resolve';
+export { embedAssets } from './assets/embed';
+export { itemBox, itemSolids, type ItemBox, type ItemRole, type ItemSolid } from './items/solids';
 export type { NewItem } from './commands/objects';
 export {
   openingParams,
@@ -64,7 +67,7 @@ export { openingClearances } from './openings/clearance';
 export type { OpeningClearances } from './openings/clearance';
 export { normalizeOpening } from './openings/normalize';
 export { OPENING_PRESETS, createPresetResolver, presetOpening } from './openings/presets';
-export { ITEM_PRESETS } from './items/presets';
+export { ITEM_PRESETS, ITEM_SYMBOLS } from './items/presets';
 export { addColumn, moveColumn, removeColumn, setSite } from './commands/columns';
 export {
   addAxis,
