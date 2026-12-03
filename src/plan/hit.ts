@@ -1,4 +1,14 @@
-import type { Floor, Hinge, Id, PresetResolver, Room, RoofGeometry, Site, Vec2 } from '../core';
+import type {
+  Floor,
+  GridAxis,
+  Hinge,
+  Id,
+  PresetResolver,
+  Room,
+  RoofGeometry,
+  Site,
+  Vec2,
+} from '../core';
 import { H3xValidationError, openingHit, roomShape, stairOutline } from '../core';
 import { GEOM_TOL } from '../core/constants';
 import { closestPointOnSegment } from '../core/geometry/segment';
@@ -6,6 +16,8 @@ import { pointInPolygon } from '../core/geometry/polygon';
 import type { Junction, WallCorners } from '../shared/walls/joins';
 import { openingShape, type OpeningShape } from './openings';
 import { roofHit } from './roofs';
+import { axisBubbles } from './render';
+import { AXIS_BUBBLE_PX } from './style';
 import { columnShape, inRoomShape, itemFootprint, wallOutline } from './shapes';
 import type { PlanKind, Rect, ScreenPoint } from './types';
 import { planToScreen, screenToPlan, type View } from './view';
@@ -13,6 +25,8 @@ import { planToScreen, screenToPlan, type View } from './view';
 export type HitTarget =
   | { kind: PlanKind; id: Id }
   | { kind: 'dimension'; id: Id }
+  /** The label bubble at end `end` of an axis. */
+  | { kind: 'axisEnd'; id: Id; end: 'a' | 'b' }
   /** A jamb handle of the selected opening. */
   | { kind: 'openingHandle'; id: Id; end: Hinge }
   /** A clear-distance label of the selected opening. */
@@ -36,6 +50,7 @@ export interface HitScene {
   dimensions: Array<{ wallId: Id; rect: Rect }>;
   presets?: PresetResolver;
   site?: Readonly<Site>;
+  axes?: Readonly<Record<Id, GridAxis>>;
   /** Rise of `floor`'s stairs to the floor above (`stairRise`); NaN / absent: stairs hit on their bay. */
   stairRise?: number;
   /** false: roofs are hidden and never hit (default true). */
@@ -105,6 +120,19 @@ export function hitTest(scene: HitScene, s: ScreenPoint): HitTarget {
     }
   }
 
+  const axes = Object.values(scene.axes ?? {});
+  for (const x of axes) {
+    const [pa, pb] = axisBubbles(x, view);
+    for (const [end, c] of [
+      ['a', pa],
+      ['b', pb],
+    ] as const) {
+      if (Math.hypot(c.x - p.x, c.y - p.y) * view.scale <= AXIS_BUBBLE_PX) {
+        return { kind: 'axisEnd', id: x.id, end };
+      }
+    }
+  }
+
   const openings = Object.values(floor.openings).map((o) => ({
     id: o.id,
     ...(scene.openingShapes?.get(o.id) ?? openingShape(floor, o)),
@@ -162,6 +190,13 @@ export function hitTest(scene: HitScene, s: ScreenPoint): HitTarget {
     for (const roof of Object.values(floor.roofs)) {
       if (roofHit(roof, floor, p, roofReach, scene.roofGeometry?.get(roof.id)))
         return { kind: 'roof', id: roof.id };
+    }
+  }
+
+  for (const x of axes) {
+    const cp = closestPointOnSegment(p, x.a, x.b).point;
+    if (Math.hypot(cp.x - p.x, cp.y - p.y) * view.scale <= WALL_TOLERANCE_PX) {
+      return { kind: 'axis', id: x.id };
     }
   }
 

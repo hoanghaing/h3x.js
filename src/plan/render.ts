@@ -1,6 +1,7 @@
 import type {
   Column,
   Floor,
+  GridAxis,
   Id,
   Item,
   Opening,
@@ -25,7 +26,7 @@ import {
 import { columnShape, itemFootprint, roomLabel, roomPath, wallOutline } from './shapes';
 import { roofOwnShapes } from './roofs';
 import { stairOwnShapes, type StairLabels } from './stairs';
-import { NODE_RADIUS_PX } from './style';
+import { AXIS_BUBBLE_PX, NODE_RADIUS_PX } from './style';
 import { NON_SCALING, pointsAttr, screenSpaceTransform, setAttr, setText, svgEl } from './svg';
 import type { PlanKind, Rect } from './types';
 import { planToScreen, screenToPlan, type View } from './view';
@@ -99,6 +100,7 @@ export interface RenderContext {
   corners: Record<Id, WallCorners>;
   presets: PresetResolver | undefined;
   site?: Readonly<Site>;
+  axes?: Readonly<Record<Id, GridAxis>>;
   /** Stairs of `floor`: rise to the floor above (NaN when none), labels and class prefix. */
   /** Class prefix, for kinds drawn with their own classes (roofs). */
   prefix?: string;
@@ -118,7 +120,8 @@ export type KindEntity =
   | { kind: 'column'; entity: Column }
   | { kind: 'stair'; entity: Stair }
   | { kind: 'roof'; entity: Roof }
-  | { kind: 'site'; entity: Site };
+  | { kind: 'site'; entity: Site }
+  | { kind: 'axis'; entity: GridAxis };
 
 /** The `<g>` of one entity with the (empty) children its updater fills in. */
 export function createEntityElement(kind: PlanKind, id: Id, prefix: string): SVGGElement {
@@ -134,6 +137,15 @@ export function createEntityElement(kind: PlanKind, id: Id, prefix: string): SVG
       break;
     case 'column':
       g.append(svgEl('circle', NON_SCALING), svgEl('polygon', NON_SCALING));
+      break;
+    case 'axis':
+      g.append(
+        svgEl('path', NON_SCALING),
+        svgEl('circle', NON_SCALING),
+        svgEl('circle', NON_SCALING),
+        svgEl('text'),
+        svgEl('text'),
+      );
       break;
     case 'room':
       g.append(
@@ -216,7 +228,36 @@ export function updateEntityElement(g: SVGGElement, e: KindEntity, ctx: RenderCo
     }
     case 'site':
       return setAttr(first, 'points', pointsAttr(e.entity.points));
+    case 'axis': {
+      const x = e.entity;
+      const [, ca, cb, ta, tb] = Array.from(g.children);
+      setAttr(first, 'd', `M${x.a.x},${x.a.y}L${x.b.x},${x.b.y}`);
+      const [pa, pb] = axisBubbles(x, ctx.view);
+      const r = String(AXIS_BUBBLE_PX / ctx.view.scale);
+      for (const [c, t, p] of [
+        [ca!, ta!, pa],
+        [cb!, tb!, pb],
+      ] as const) {
+        setAttr(c, 'cx', String(p.x));
+        setAttr(c, 'cy', String(p.y));
+        setAttr(c, 'r', r);
+        setAttr(t, 'transform', screenSpaceTransform(ctx.view, p));
+        setText(t, x.label);
+      }
+      return;
+    }
   }
+}
+
+/** Centres of an axis' label bubbles: just beyond each end, along the axis. */
+export function axisBubbles(x: GridAxis, view: View): [Vec2, Vec2] {
+  const len = Math.hypot(x.b.x - x.a.x, x.b.y - x.a.y) || 1;
+  const k = AXIS_BUBBLE_PX / view.scale / len;
+  const d = { x: (x.b.x - x.a.x) * k, y: (x.b.y - x.a.y) * k };
+  return [
+    { x: x.a.x - d.x, y: x.a.y - d.y },
+    { x: x.b.x + d.x, y: x.b.y + d.y },
+  ];
 }
 
 /** Fill of the junction area at a node (keyed by node id, not an entity of its own). */

@@ -16,7 +16,7 @@ import { validateOpeningParams } from '../openings/params';
 import type { Floor, Id, Issue, PresetResolver, Project } from '../types';
 import { projectFromXML } from '../xml/parse';
 import { projectToXML } from '../xml/serialize';
-import { applyChanges, mergeChanges, swapChange } from './changes';
+import { applyChanges, isProjectLevel, mergeChanges, swapChange } from './changes';
 import type { Command, CommandContext, EntityChange } from './changes';
 import { Emitter } from './emitter';
 import { History, deepEqual } from './history';
@@ -326,7 +326,7 @@ export class H3xDocument {
   private stamp(changes: EntityChange[]): EntityChange[] {
     for (const c of changes) {
       if (c.kind === 'floor') c.floorId = c.id;
-      else if (c.kind !== 'site' && c.floorId === undefined) c.floorId = this._activeFloorId;
+      else if (!isProjectLevel(c.kind) && c.floorId === undefined) c.floorId = this._activeFloorId;
     }
     return changes;
   }
@@ -337,7 +337,7 @@ export class H3xDocument {
    */
   private validate(changes: EntityChange[]): Issue[] {
     if (!this.floorById(this._activeFloorId)) return [];
-    const own = changes.filter((c) => c.kind === 'site' || c.floorId === this._activeFloorId);
+    const own = changes.filter((c) => isProjectLevel(c.kind) || c.floorId === this._activeFloorId);
     if (own.length === 0) return [];
     return this.validators.flatMap((v) => v(this, own));
   }

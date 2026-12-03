@@ -75,7 +75,7 @@ export function dirtyEntities(
 /** Creates, updates or removes the element of one entity to match the floor. */
 export function syncEntity(kind: PlanKind, id: Id, dom: PlanDom, ctx: RenderContext): void {
   const els = dom.elements[kind];
-  const entity = entitiesOf(kind, ctx.floor, ctx.site)[id];
+  const entity = entitiesOf(kind, ctx.floor, ctx.site, ctx.axes)[id];
   let g = els.get(id);
   if (!entity) {
     g?.remove();
