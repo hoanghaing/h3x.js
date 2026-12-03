@@ -148,7 +148,7 @@ export function createEntityElement(kind: PlanKind, id: Id, prefix: string): SVG
       g.append(svgEl('polygon', NON_SCALING));
       break;
     case 'item': {
-      const image = svgEl('image', { display: 'none' });
+      const image = svgEl('image', { display: 'none', 'data-h3x-symbol': '' });
       // A file that cannot load is hidden and the built-in drawing shown instead, until the
       // reference changes.
       image.addEventListener('error', () => {

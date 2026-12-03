@@ -78,3 +78,4 @@ export {
   type PaperName,
 } from './export/sheet';
 export { exportPlanPng, printPlan } from './export/output';
+export { inlineSvgAssets } from './export/assets';

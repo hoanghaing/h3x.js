@@ -10,7 +10,7 @@ const MIME: Record<'symbol' | 'model', string> = {
 };
 
 /** Base64 of `buf`, in chunks so large files do not overflow the argument list. */
-function base64(buf: ArrayBuffer): string {
+export function base64(buf: ArrayBuffer): string {
   const bytes = new Uint8Array(buf);
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) {
