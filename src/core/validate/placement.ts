@@ -17,6 +17,7 @@ import {
 } from '../shapes';
 import { COLUMN_OVERLAP_AREA, inRange, openingRange, wallUsableRange } from './layout';
 import { validateSwings } from './swing';
+import { stairBay } from '../stairs/layout';
 import type { Floor, Issue, Item, Opening, PresetResolver, Vec2 } from '../types';
 
 /**
@@ -136,6 +137,43 @@ export function checkItem(floor: Floor, item: Item, presets: PresetResolver): Is
         });
       }
     }
+    // Another wall item on the same face where this one is.
+    for (const other of Object.values(floor.items)) {
+      if (other.id === item.id || other.mount !== 'wall') continue;
+      if (other.wall !== item.wall || other.side !== item.side) continue;
+      const oi = presets(other.preset);
+      if (!oi) continue;
+      const dx = spanOverlap(
+        openingSpan({ offset: item.offset, width: w }),
+        openingSpan({ offset: other.offset, width: oi.footprint.w }),
+      );
+      const dy =
+        Math.min(item.elevation + h, other.elevation + oi.footprint.h) -
+        Math.max(item.elevation, other.elevation);
+      if (dx > GEOM_TOL && dy > GEOM_TOL) {
+        out.push({
+          code: 'hits-item',
+          ids: [item.id, other.id],
+          message: `Item ${item.id} overlaps item ${other.id}`,
+        });
+      }
+    }
+    // A deep item reaching into another wall (an acute or a tight corner).
+    const box = itemFootprint(item, floor, presets);
+    if (box) {
+      const outlines = wallOutlines(floor);
+      for (const other of Object.values(floor.walls)) {
+        if (other.id === item.wall) continue;
+        const outline = outlines[other.id];
+        if (outline && convexOverlap(box, outline)) {
+          out.push({
+            code: 'hits-wall',
+            ids: [item.id, other.id],
+            message: `Item ${item.id} overlaps wall ${other.id}`,
+          });
+        }
+      }
+    }
     return out;
   }
 
@@ -158,6 +196,26 @@ export function checkItem(floor: Floor, item: Item, presets: PresetResolver): Is
         ids: [item.id, wall.id],
         message: `Item ${item.id} overlaps wall ${wall.id}`,
       });
+    }
+  }
+  if (info.layer !== 'covering') {
+    for (const c of Object.values(floor.columns)) {
+      if (convexOverlap(fp, columnPolygon(c))) {
+        out.push({
+          code: 'hits-column',
+          ids: [item.id, c.id],
+          message: `Item ${item.id} overlaps column ${c.id}`,
+        });
+      }
+    }
+    for (const s of Object.values(floor.stairs)) {
+      if (convexOverlap(fp, stairBay(s))) {
+        out.push({
+          code: 'hits-stair',
+          ids: [item.id, s.id],
+          message: `Item ${item.id} overlaps stair ${s.id}`,
+        });
+      }
     }
   }
   for (const other of Object.values(floor.items)) {

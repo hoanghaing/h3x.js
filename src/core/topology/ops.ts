@@ -134,6 +134,16 @@ export function splitAt(
     const { lo, hi } = openingSpan(o);
     if (s > lo + GEOM_TOL && s < hi - GEOM_TOL) throw cutsOpening(o.id, wallId);
   }
+  // Wall items stay put like openings: a split through one is refused.
+  for (const it of Object.values(draft.items)) {
+    if (it.mount !== 'wall' || it.wall !== wallId) continue;
+    const iw = presets?.(it.preset)?.footprint.w;
+    if (iw === undefined) continue;
+    const { lo, hi } = openingSpan({ offset: it.offset, width: iw });
+    if (s > lo + GEOM_TOL && s < hi - GEOM_TOL) {
+      throw fail('split-cuts-item', [it.id, wallId], `A split there would cut wall item ${it.id}`);
+    }
+  }
   const fitting = fittingOpenings(draft);
   const p = add(a, scale(dir, s / len));
   draft.nodes[newNodeId] = { id: newNodeId, x: tidy(p.x), y: tidy(p.y) };

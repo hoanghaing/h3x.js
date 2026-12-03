@@ -11,6 +11,8 @@ import { computeJoins, type WallCorners } from './walls/joins';
 
 /** Thickness (m) of the box drawn for a wall-mounted item. */
 export const WALL_ITEM_DEPTH = 0.1;
+/** Footprint used for an item whose preset is unknown, so it can still be drawn, picked and fitted. */
+export const UNKNOWN_ITEM_FOOTPRINT = { w: 0.3, d: 0.3, h: 0.3 } as const;
 /** Segments of the polygon standing in for a round column in polygon overlap tests. */
 const ROUND_SEGMENTS = 64;
 
@@ -82,7 +84,8 @@ export function spanOverlap(a: { lo: number; hi: number }, b: { lo: number; hi: 
 
 /**
  * Plan footprint of an item, or undefined when its preset (or wall) does not resolve: the
- * rotated w × d rectangle for floor / ceiling items, a WALL_ITEM_DEPTH box against the wall face
+ * rotated w × d rectangle for floor / ceiling items, a w × d box against the wall face (d defaults
+ * to WALL_ITEM_DEPTH); an unknown preset uses UNKNOWN_ITEM_FOOTPRINT
  * for wall items.
  */
 export function itemFootprint(
@@ -90,8 +93,7 @@ export function itemFootprint(
   floor: Floor,
   presets?: PresetResolver,
 ): Vec2[] | undefined {
-  const fp = presets?.(item.preset)?.footprint;
-  if (!fp) return undefined;
+  const fp = presets?.(item.preset)?.footprint ?? UNKNOWN_ITEM_FOOTPRINT;
 
   if (item.mount === 'wall') {
     const wall = floor.walls[item.wall];
@@ -99,14 +101,12 @@ export function itemFootprint(
     const b = wall && floor.nodes[wall.b];
     if (!wall || !a || !b) return undefined;
     const d = normalize(sub(b, a));
+    const depth = fp.d > 0 ? fp.d : WALL_ITEM_DEPTH;
     const sign = item.side === 'left' ? 1 : -1;
     const n = scale(leftNormal(d), sign);
-    const centre = add(
-      add(a, scale(d, item.offset)),
-      scale(n, wall.thickness / 2 + WALL_ITEM_DEPTH / 2),
-    );
+    const centre = add(add(a, scale(d, item.offset)), scale(n, wall.thickness / 2 + depth / 2));
     const u = scale(d, fp.w / 2);
-    const v = scale(n, WALL_ITEM_DEPTH / 2);
+    const v = scale(n, depth / 2);
     return [
       sub(sub(centre, u), v),
       sub(add(centre, u), v),

@@ -104,11 +104,12 @@ describe('roomLabel', () => {
 });
 
 describe('itemFootprint', () => {
-  it('is undefined for an unknown preset', () => {
+  it('uses a 0.3 m stand-in footprint for an unknown preset', () => {
     const floor = oneRoomFloor();
     const item: FloorItem = { id: 'i', preset: 'nope', mount: 'floor', x: 0, y: 0, rotation: 0 };
-    expect(itemFootprint(item, floor, testPresets)).toBeUndefined();
-    expect(itemFootprint(item, floor)).toBeUndefined();
+    const fp = itemFootprint(item, floor, testPresets)!;
+    expect(Math.max(...xs(fp)) - Math.min(...xs(fp))).toBeCloseTo(0.3);
+    expect(itemFootprint(item, floor)).toHaveLength(4);
   });
 
   it('rotates a floor item footprint', () => {
@@ -143,7 +144,7 @@ describe('itemFootprint', () => {
     };
     const fp = itemFootprint(item, floor, testPresets)!;
     expect(Math.min(...ys(fp))).toBeCloseTo(0.1);
-    expect(Math.max(...ys(fp))).toBeCloseTo(0.2);
+    expect(Math.max(...ys(fp))).toBeCloseTo(0.12); // the outlet's footprint is 0.02 m deep
     expect(Math.min(...xs(fp))).toBeCloseTo(1.96);
     const right = itemFootprint({ ...item, side: 'right' }, floor, testPresets)!;
     expect(Math.max(...ys(right))).toBeCloseTo(-0.1);
