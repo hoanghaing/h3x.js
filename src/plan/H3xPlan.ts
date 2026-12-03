@@ -537,7 +537,8 @@ export class H3xPlan {
 
   /**
    * Selects what the plan rectangle between corners `a` and `b` takes: 'inside' (default) the
-   * walls, openings, columns, stairs, items and visible roofs wholly inside it, 'touching' those
+   * walls, openings, columns, stairs, items, visible roofs, axes, dimensions, level marks, texts and
+   * unlocked images wholly inside it, 'touching' those
    * with any part in it. `add` keeps the current selection. Returns how many entities it took.
    */
   selectInRect(
@@ -552,6 +553,7 @@ export class H3xPlan {
         presets: this.presets,
         stairRise: this.stairRise(),
         roofsVisible: this._roofsVisible,
+        axes: this.doc.project.axes,
       },
       planRect(a, b),
       opts.mode ?? 'inside',
@@ -572,6 +574,11 @@ export class H3xPlan {
       column: 'columns',
       stair: 'stairs',
       roof: 'roofs',
+      axis: 'axes',
+      dimension: 'dimensions',
+      levelMark: 'levelMarks',
+      text: 'texts',
+      image: 'images',
     };
     for (const s of this.selectionSet) {
       const k = key[s.kind];

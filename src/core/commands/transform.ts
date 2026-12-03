@@ -4,8 +4,12 @@ import { deepEqual } from '../document/history';
 import { signedArea } from '../geometry/polygon';
 import { EPS, add, dot, scale, sub, tidy } from '../geometry/vec';
 import { roomNodeLoop } from '../rooms/detect';
-import type { Floor, Id, Project, Roof, RoofEdge, Vec2 } from '../types';
+import type { DimEnd, Floor, Id, Project, Roof, RoofEdge, Vec2 } from '../types';
+import { removeLevelMark, removeText } from './annotations';
+import { removeAxis } from './axes';
 import { removeColumn } from './columns';
+import { removeDimension } from './dimensions';
+import { removeImage } from './images';
 import { applyMoves } from './layout';
 import { removeItem } from './objects';
 import { removeOpening } from './openings';
@@ -24,6 +28,12 @@ export interface ObjectSet {
   columns?: readonly Id[];
   stairs?: readonly Id[];
   roofs?: readonly Id[];
+  /** Project-level axes. */
+  axes?: readonly Id[];
+  dimensions?: readonly Id[];
+  levelMarks?: readonly Id[];
+  texts?: readonly Id[];
+  images?: readonly Id[];
 }
 
 /** A rigid plan transform: a move, a turn about `center` (radians CCW), or a mirror across the line a–b. */
@@ -107,7 +117,9 @@ function mappedRoof(r: Roof, point: (p: Vec2) => Vec2, mirror: boolean): Roof {
  * re-fit, as for `moveNode`. Openings and wall items ride their walls (ids of them in the set are
  * ignored); a mirror flips door swings, wall item sides and stair hands, and keeps rooms and roofs
  * counter-clockwise. Columns, floor / ceiling items, stairs and independent roofs in the set move
- * with it; follow roofs follow their rooms. Rejected as a whole when the result is invalid.
+ * with it; follow roofs follow their rooms. Axes, dimensions (an end keeps its anchor only when the
+ * anchor moves too), level marks, texts and images move with it. Rejected as a whole when the result
+ * is invalid.
  */
 export function transformObjects(set: Readonly<ObjectSet>, t: Transform): Command {
   return {
@@ -242,6 +254,50 @@ export function transformObjects(set: Readonly<ObjectSet>, t: Transform): Comman
         if (!r || r.follow) continue;
         changes.push(change('roof', id, r, mappedRoof(r, point, mirror)));
       }
+      const deg = (d: number): number => {
+        const r = (angle((d * Math.PI) / 180) * 180) / Math.PI;
+        return tidy(((r % 360) + 360) % 360);
+      };
+      const axisIds = new Set(set.axes ?? []);
+      for (const id of axisIds) {
+        const x = ctx.project.axes?.[id];
+        if (x) changes.push(change('axis', id, x, { ...x, a: point(x.a), b: point(x.b) }));
+      }
+      for (const id of set.dimensions ?? []) {
+        const d = floor.dimensions[id];
+        if (!d) continue;
+        // An end keeps its anchor only when the anchor moves with the set.
+        const end = (e: DimEnd): DimEnd => {
+          const p = point(e);
+          if (e.node !== undefined && moves.has(e.node)) return { ...p, node: e.node };
+          if (e.axes && axisIds.has(e.axes[0]) && axisIds.has(e.axes[1])) {
+            return { ...p, axes: [e.axes[0], e.axes[1]] };
+          }
+          return p;
+        };
+        changes.push(change('dimension', id, d, { ...d, a: end(d.a), b: end(d.b) }));
+      }
+      for (const id of set.levelMarks ?? []) {
+        const m = floor.levelMarks[id];
+        if (m) changes.push(change('levelMark', id, m, { ...m, ...point(m) }));
+      }
+      for (const id of set.texts ?? []) {
+        const tx = floor.texts[id];
+        if (tx)
+          changes.push(change('text', id, tx, { ...tx, ...point(tx), rotation: deg(tx.rotation) }));
+      }
+      for (const id of set.images ?? []) {
+        const im = floor.images[id];
+        // Shallow: an image's href can be a large data URL.
+        if (im) {
+          changes.push({
+            kind: 'image',
+            id,
+            before: { ...im },
+            after: { ...im, ...point(im), rotation: deg(im.rotation) },
+          });
+        }
+      }
       return changes;
     },
   };
@@ -281,7 +337,8 @@ export function sequence(
 }
 
 /**
- * Deletes every object of the set in one change list: openings, items, columns, stairs and roofs,
+ * Deletes every object of the set in one change list: openings, items, columns, stairs, roofs,
+ * dimensions, level marks, texts, images and axes,
  * then walls (with their openings, wall items and orphaned nodes), then nodes. Ids already gone
  * are skipped. Rooms re-sync; a room id in the set is ignored.
  */
@@ -298,6 +355,20 @@ export function removeObjects(set: Readonly<ObjectSet>): Command {
       (id) => (f: Readonly<Floor>) => (f.stairs[id] ? removeStair(id) : null),
     ),
     ...(set.roofs ?? []).map((id) => (f: Readonly<Floor>) => (f.roofs[id] ? removeRoof(id) : null)),
+    ...(set.dimensions ?? []).map(
+      (id) => (f: Readonly<Floor>) => (f.dimensions[id] ? removeDimension(id) : null),
+    ),
+    ...(set.levelMarks ?? []).map(
+      (id) => (f: Readonly<Floor>) => (f.levelMarks[id] ? removeLevelMark(id) : null),
+    ),
+    ...(set.texts ?? []).map((id) => (f: Readonly<Floor>) => (f.texts[id] ? removeText(id) : null)),
+    ...(set.images ?? []).map(
+      (id) => (f: Readonly<Floor>) => (f.images[id] ? removeImage(id) : null),
+    ),
+    ...(set.axes ?? []).map((id) => (): Command => ({
+      label: 'removeAxis',
+      run: (ctx) => (ctx.project.axes?.[id] ? removeAxis(id).run(ctx) : []),
+    })),
     ...(set.walls ?? []).map((id) => (f: Readonly<Floor>) => (f.walls[id] ? removeWall(id) : null)),
     ...(set.nodes ?? []).map((id) => (f: Readonly<Floor>) => (f.nodes[id] ? removeNode(id) : null)),
   ];

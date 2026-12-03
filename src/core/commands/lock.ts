@@ -56,6 +56,13 @@ export function setLocked(set: Readonly<ObjectSet>, locked: boolean): Command {
           changes.push({ kind, id, before: structuredClone(e), after } as EntityChange);
         }
       }
+      // Images lock too (they are then never picked in the plan), but stay editable through commands.
+      for (const id of set.images ?? []) {
+        const im = f.images[id];
+        if (!im || !!im.locked === locked) continue;
+        const after = locked ? { ...im, locked: true } : unlocked({ ...im });
+        changes.push({ kind: 'image', id, before: { ...im }, after });
+      }
       return changes;
     },
   };

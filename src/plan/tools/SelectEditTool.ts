@@ -140,6 +140,14 @@ interface Gesture {
 }
 
 const SNAP_RADIUS_PX = 8;
+/** Kinds the arrow keys move through `transformObjects`, by their `ObjectSet` key. */
+const NUDGE_SET: Partial<Record<string, keyof ObjectSet>> = {
+  axis: 'axes',
+  dimension: 'dimensions',
+  levelMark: 'levelMarks',
+  text: 'texts',
+  image: 'images',
+};
 /** Clicks closer than this on one distance label are one double click. */
 const DOUBLE_CLICK_MS = 500;
 
@@ -407,6 +415,8 @@ export class SelectEditTool implements Tool {
       const st = ctx.doc.floor.stairs[sel.id];
       if (!st) return false;
       cmd = updateStair(sel.id, { x: st.x + d.x, y: st.y + d.y });
+    } else if (sel && NUDGE_SET[sel.kind]) {
+      cmd = transformObjects({ [NUDGE_SET[sel.kind]!]: [sel.id] }, { kind: 'translate', delta: d });
     } else if (sel?.kind === 'opening') {
       // Along the wall only: the arrow's direction picks the way, its step the distance.
       const o = ctx.doc.floor.openings[sel.id];
