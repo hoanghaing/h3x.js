@@ -27,6 +27,7 @@ const LAYERS = [
   'items',
   'roofs',
   'dimensions',
+  'annotations',
   'nodes',
   'overlay',
 ];

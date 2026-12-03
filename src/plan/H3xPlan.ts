@@ -21,6 +21,8 @@ import {
   isWarningIssue,
   removeAxis,
   removeDimension,
+  removeLevelMark,
+  removeText,
   removeColumn,
   removeItem,
   removeNode,
@@ -172,6 +174,12 @@ export interface OpeningDistanceRequest {
 }
 
 /** Asks the host to edit an opening (its type and parameters). */
+export interface TextEditRequest {
+  textId: Id;
+  /** Where it was double-clicked, in viewport pixels. */
+  at: ScreenPoint;
+}
+
 export interface OpeningEditRequest {
   openingId: Id;
   /** Where it was double-clicked, in viewport pixels. */
@@ -228,6 +236,7 @@ export class H3xPlan {
   private readonly roofDetachedEmitter = new Emitter<RoofDetached>();
   private readonly openingDistanceEmitter = new Emitter<OpeningDistanceRequest>();
   private readonly openingEditEmitter = new Emitter<OpeningEditRequest>();
+  private readonly textEditEmitter = new Emitter<TextEditRequest>();
   /** Handles and distance labels of the selected opening, as last drawn. */
   private openingEdit: (OpeningEditHits & { distances: Record<Hinge, number> }) | null = null;
   private preview: PreviewState | null = null;
@@ -716,7 +725,11 @@ export class H3xPlan {
                           ? removeAxis(sel.id)
                           : sel.kind === 'dimension'
                             ? removeDimension(sel.id)
-                            : null;
+                            : sel.kind === 'levelMark'
+                              ? removeLevelMark(sel.id)
+                              : sel.kind === 'text'
+                                ? removeText(sel.id)
+                                : null;
     if (!cmd) return false;
     const res = this.doc.tryExecute(cmd);
     if (!res.ok) {
@@ -798,6 +811,12 @@ export class H3xPlan {
   }
 
   /** @internal Asks the host to edit an opening (used by tools). */
+  /** @internal Asks the host to edit a text note (the select tool calls it on a double-click). */
+  emitTextEditRequest(textId: Id, at: ScreenPoint): void {
+    if (!this.doc.floor.texts[textId]) return;
+    this.textEditEmitter.emit({ textId, at: { x: at.x, y: at.y } });
+  }
+
   emitOpeningEditRequest(openingId: Id, at: ScreenPoint): void {
     if (!this.doc.floor.openings[openingId]) return;
     this.openingEditEmitter.emit({ openingId, at: { x: at.x, y: at.y } });
@@ -816,6 +835,8 @@ export class H3xPlan {
   on(type: 'openingDistanceRequest', fn: (e: OpeningDistanceRequest) => void): () => void;
   /** Fires when the user double-clicks an opening. */
   on(type: 'openingEditRequest', fn: (e: OpeningEditRequest) => void): () => void;
+  /** Fires when the user double-clicks a text note; answer with `updateText`. */
+  on(type: 'textEditRequest', fn: (e: TextEditRequest) => void): () => void;
   on(
     type:
       | 'selectionchange'
@@ -825,10 +846,12 @@ export class H3xPlan {
       | 'roofEdgeRequest'
       | 'roofdetached'
       | 'openingDistanceRequest'
-      | 'openingEditRequest',
+      | 'openingEditRequest'
+      | 'textEditRequest',
     fn: ((s: Selection | null) => void) &
       ((e: OpeningDistanceRequest) => void) &
       ((e: OpeningEditRequest) => void) &
+      ((e: TextEditRequest) => void) &
       ((e: LengthEditRequest) => void) &
       ((e: PlanIssues) => void) &
       ((e: SegmentLengthRequest) => void) &
@@ -837,6 +860,7 @@ export class H3xPlan {
   ): () => void {
     if (type === 'openingDistanceRequest') return this.openingDistanceEmitter.on(fn);
     if (type === 'openingEditRequest') return this.openingEditEmitter.on(fn);
+    if (type === 'textEditRequest') return this.textEditEmitter.on(fn);
     if (type === 'roofEdgeRequest') return this.roofEdgeEmitter.on(fn);
     if (type === 'roofdetached') return this.roofDetachedEmitter.on(fn);
     if (type === 'selectionchange') return this.selectionEmitter.on(fn);
@@ -934,7 +958,15 @@ export class H3xPlan {
     }
     if (scaleChanged) {
       // Screen-space children (labels, handles) are counter-scaled.
-      for (const kind of ['node', 'room', 'stair', 'roof', 'axis', 'dimension'] as const) {
+      for (const kind of [
+        'node',
+        'room',
+        'stair',
+        'roof',
+        'axis',
+        'dimension',
+        'levelMark',
+      ] as const) {
         for (const id of this.dom.elements[kind].keys()) this.syncEntity(kind, id);
       }
       this.refreshUnderlay(); // stair labels below
@@ -968,6 +1000,8 @@ export class H3xPlan {
     if (heights) {
       for (const id of this.dom.elements.stair.keys()) this.syncEntity('stair', id);
       for (const id of this.dom.elements.roof.keys()) this.syncEntity('roof', id);
+      // Level marks without a value show the floor elevation.
+      for (const id of this.dom.elements.levelMark.keys()) this.syncEntity('levelMark', id);
     }
     if (own.length === 0) {
       this.refreshMarks();

@@ -36,6 +36,7 @@ export {
   type LengthEditRequest,
   type OpeningDistanceRequest,
   type OpeningEditRequest,
+  type TextEditRequest,
   type RoofDetached,
   type RoofEdgeRequest,
   type SegmentLengthRequest,

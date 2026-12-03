@@ -3,6 +3,8 @@ import {
   dropNode,
   moveAxis,
   setDimensionOffset,
+  updateLevelMark,
+  updateText,
   moveColumn,
   moveNode,
   moveWall,
@@ -100,7 +102,9 @@ interface Gesture {
     | 'box'
     | 'axis'
     | 'axisEnd'
-    | 'dimension';
+    | 'dimension'
+    | 'levelMark'
+    | 'text';
   id: Id;
   /** Wall drags: unit left normal at gesture start. */
   normal: Vec2;
@@ -153,6 +157,8 @@ type Selectable =
   | 'site'
   | 'axis'
   | 'dimension'
+  | 'levelMark'
+  | 'text'
   | 'opening'
   | 'item';
 /** |normal component| above which a wall counts as moving along that axis (push / pull guides). */
@@ -167,6 +173,8 @@ const SELECTABLE: ReadonlySet<string> = new Set<Selectable>([
   'site',
   'axis',
   'dimension',
+  'levelMark',
+  'text',
   'opening',
   'item',
 ]);
@@ -259,6 +267,8 @@ export class SelectEditTool implements Tool {
       kind === 'axis' ||
       kind === 'axisEnd' ||
       kind === 'dimension' ||
+      kind === 'levelMark' ||
+      kind === 'text' ||
       kind === 'wallLength'
     );
   }
@@ -316,6 +326,8 @@ export class SelectEditTool implements Tool {
     if (!ctx || this.gesture) return;
     if (e.hit?.kind === 'wallLength') {
       ctx.plan.emitLengthEditRequest(e.hit.id, e.plan);
+    } else if (e.hit?.kind === 'text') {
+      ctx.plan.emitTextEditRequest(e.hit.id, e.screen);
     } else if (e.hit?.kind === 'opening' || e.hit?.kind === 'openingHandle') {
       ctx.plan.emitOpeningEditRequest(e.hit.id, e.screen);
     } else if (e.hit?.kind === 'wall') {
@@ -424,6 +436,13 @@ export class SelectEditTool implements Tool {
       this.gesture = { ...this.blankGesture('group', ''), objects: ctx.plan.selectionObjects() };
       return;
     }
+    if (t?.kind === 'levelMark' || t?.kind === 'text') {
+      const a = t.kind === 'levelMark' ? floor.levelMarks[t.id] : floor.texts[t.id];
+      if (!a) return;
+      this.gesture = { ...this.blankGesture(t.kind, t.id), start: { x: a.x, y: a.y } };
+      ctx.plan.select({ kind: t.kind, id: t.id });
+      return;
+    }
     if (t?.kind === 'dimension') {
       const d = floor.dimensions[t.id];
       if (!d) return;
@@ -511,7 +530,7 @@ export class SelectEditTool implements Tool {
   }
 
   /** A gesture with no entity-specific start state (box, group, axis). */
-  private blankGesture(kind: 'box' | 'group' | 'axis' | 'axisEnd' | 'dimension', id: Id): Gesture {
+  private blankGesture(kind: Gesture['kind'], id: Id): Gesture {
     return {
       key: `plan-drag-${++this.gestureCount}`,
       kind,
@@ -551,6 +570,7 @@ export class SelectEditTool implements Tool {
     else if (g.kind === 'group') this.stepGroup(g, e.plan, free);
     else if (g.kind === 'axis' || g.kind === 'axisEnd') this.stepAxis(g, e.plan, free);
     else if (g.kind === 'dimension') this.stepDimension(g, e.plan, free);
+    else if (g.kind === 'levelMark' || g.kind === 'text') this.stepAnnotation(g, e.plan, free);
     else if (g.kind === 'node') this.stepNode(g, e.plan, free);
     else if (g.kind === 'column') this.stepColumn(g, e.plan, free);
     else if (g.kind === 'stair') this.stepStair(g, e.plan, free);
@@ -675,6 +695,16 @@ export class SelectEditTool implements Tool {
     }
     const okMove = this.run(moveNode(g.id, r.point), g.key, true);
     ctx.showGuides(okMove ? r.guides : [], okMove ? r.marks : []);
+  }
+
+  /** Moves a level mark or a text note by the drag, its point snapped like a drawn point. */
+  private stepAnnotation(g: Gesture, p: Vec2, free: boolean): void {
+    const ctx = this.ctx!;
+    const r = ctx.snapDraw(add(g.start, sub(p, this.press!.plan)), undefined, free);
+    const at = { x: r.point.x, y: r.point.y };
+    const cmd = g.kind === 'levelMark' ? updateLevelMark(g.id, at) : updateText(g.id, at);
+    const ok = this.run(cmd, g.key);
+    ctx.showGuides(ok ? r.guides : [], ok ? r.marks : []);
   }
 
   /** Moves a dimension line across its measured points: `applied` holds the offset at the press. */
