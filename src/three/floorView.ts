@@ -1,11 +1,13 @@
-import { Group, Mesh, type BufferGeometry } from 'three';
+import { Group, Mesh, type BufferGeometry, type Object3D } from 'three';
 import {
+  itemBox,
   itemSolids,
   layoutStair,
   openingGeometry,
   stairRise,
   type Floor,
   type Id,
+  type Item,
   type ItemRole,
   type PresetResolver,
   type OpeningGeometry,
@@ -16,7 +18,9 @@ import { buildColumnGeometry } from './columns';
 import { buildFloorGeometry } from './floors';
 import type { MaterialLibrary } from './materials';
 import { ITEM_ROLES, buildItemParts } from './itemParts';
+import { fitModel } from './models';
 import { buildOpeningParts, type OpeningParts } from './openingParts';
+import { toWorld } from './coords';
 import { buildRoofParts } from './roofs';
 import { buildSlabGeometry } from './slab';
 import { buildHandrailGeometry, buildStairGeometry } from './stairs';
@@ -43,6 +47,10 @@ export interface FloorContext {
   openings?: Vec2[][];
   /** Resolves item presets (sizes and symbols); without it items are not drawn. */
   presets?: PresetResolver;
+  /** What a preset's model reference loads (`resolveAssetUrl`); without it no models. */
+  assetUrl?: (ref: string | undefined) => string | undefined;
+  /** Loaded models by URL: the model, undefined while loading (starts it) or the error. */
+  models?: { get(url: string): Object3D | Error | undefined };
 }
 
 interface Built {
@@ -54,6 +62,14 @@ interface Built {
 interface ItemView {
   key: string;
   meshes: Map<ItemRole, Mesh>;
+  /** The fitted copy of the preset's model, drawn instead of the meshes once loaded. */
+  model?: Group;
+}
+
+/** Detaches a fitted model copy; its geometry and materials belong to the model cache. */
+function dropModel(view: ItemView): void {
+  view.model?.removeFromParent();
+  delete view.model;
 }
 
 /** The meshes of one opening and the geometry they were built from. */
@@ -235,7 +251,7 @@ export class FloorView {
     for (const [id, m] of this.roofFrameMeshes) m.name = 'h3x-roof-' + id + '-frame';
     for (const [id, m] of this.roofPostMeshes) m.name = 'h3x-roof-' + id + '-posts';
     this.syncOpenings(f);
-    this.syncItems(f, ctx.presets);
+    this.syncItems(f, ctx);
   }
 
   /** The meshes of an opening in `OPENING_PARTS` order; empty when it is not drawn. */
@@ -304,16 +320,63 @@ export class FloorView {
   /** The meshes of an item in `ITEM_ROLES` order; empty when it is not drawn. */
   itemMeshes(id: Id): Mesh[] {
     const view = this.items.get(id);
-    return view ? ITEM_ROLES.flatMap((r) => view.meshes.get(r) ?? []) : [];
+    if (!view) return [];
+    if (view.model) {
+      const meshes: Mesh[] = [];
+      view.model.traverse((o) => o instanceof Mesh && meshes.push(o));
+      return meshes;
+    }
+    return ITEM_ROLES.flatMap((r) => view.meshes.get(r) ?? []);
+  }
+
+  /**
+   * Draws `item` from its preset's model when it is loaded (procedural meshes removed); false
+   * when it has none, it is still loading or failed, so the procedural meshes are drawn.
+   */
+  private syncItemModel(f: Floor, item: Item, ctx: FloorContext, presets: PresetResolver): boolean {
+    const info = presets(item.preset);
+    const url = ctx.assetUrl?.(info?.assets?.model);
+    const template = url !== undefined ? ctx.models?.get(url) : undefined;
+    const box = itemBox(item, f, presets);
+    if (!template || template instanceof Error || !box) return false;
+    const fit = info?.assets?.fit ?? 'stretch';
+    const key = `model|${url}|${fit}|${f.elevation}|${JSON.stringify(box)}`;
+    let view = this.items.get(item.id);
+    if (view?.key === key) return true;
+    if (!view) {
+      view = { key, meshes: new Map() };
+      this.items.set(item.id, view);
+    }
+    view.key = key;
+    disposeAll(view.meshes);
+    dropModel(view);
+    const model = fitModel(template, { w: box.w, d: box.d, h: box.z1 - box.z0 }, fit);
+    model.position.copy(toWorld(box.centre, f.elevation + box.z0));
+    // glTF front (+Z) turned to the item's front: plan (x, y) is world (x, -z).
+    model.rotation.y = Math.atan2(box.front.x, -box.front.y);
+    model.name = 'h3x-item-' + item.id + '-model';
+    const data = { h3xKind: 'item', h3xId: item.id, h3xFloorId: this.floorId };
+    model.userData = { ...data };
+    model.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      o.userData = { ...data };
+    });
+    this.itemsGroup.add(model);
+    view.model = model;
+    return true;
   }
 
   /** Rebuilds the meshes of the items whose solids (or the floor elevation) changed. */
-  private syncItems(f: Floor, presets: PresetResolver | undefined): void {
+  private syncItems(f: Floor, ctx: FloorContext): void {
+    const presets = ctx.presets;
     const seen = new Set<Id>();
     for (const item of presets ? Object.values(f.items) : []) {
       const solids = itemSolids(item, f, presets!);
       if (solids.length === 0) continue;
       seen.add(item.id);
+      if (this.syncItemModel(f, item, ctx, presets!)) continue;
       const key = f.elevation + '|' + JSON.stringify(solids);
       let view = this.items.get(item.id);
       if (view?.key === key) continue;
@@ -322,6 +385,7 @@ export class FloorView {
         this.items.set(item.id, view);
       }
       view.key = key;
+      dropModel(view);
       const parts = buildItemParts(f, solids);
       for (const role of ITEM_ROLES) {
         const geom = parts[role];
@@ -352,6 +416,7 @@ export class FloorView {
     for (const [id, view] of this.items) {
       if (seen.has(id)) continue;
       disposeAll(view.meshes);
+      dropModel(view);
       this.items.delete(id);
     }
   }
@@ -385,7 +450,10 @@ export class FloorView {
     }
     for (const view of this.openings.values()) disposeAll(view.meshes);
     this.openings.clear();
-    for (const view of this.items.values()) disposeAll(view.meshes);
+    for (const view of this.items.values()) {
+      disposeAll(view.meshes);
+      dropModel(view);
+    }
     this.items.clear();
     this.group.removeFromParent();
   }

@@ -107,7 +107,14 @@ export class ModelCache {
         }
       }
       this.entries.set(url, value);
-      this.onSettled(url);
+      try {
+        this.onSettled(url);
+      } catch (e) {
+        // Surface a listener's error like an event handler's, not as an unhandled rejection.
+        setTimeout(() => {
+          throw e;
+        });
+      }
     };
     this.loader(url).then(settle, (e: unknown) =>
       settle(e instanceof Error ? e : new Error(String(e))),

@@ -1,5 +1,6 @@
 import { Group, type LineLoop, type Mesh } from 'three';
 import {
+  resolveAssetUrl,
   stairOutline,
   stairRise,
   type ChangeEvent,
@@ -9,6 +10,7 @@ import {
 } from '../core';
 import { FloorView, type FloorContext } from './floorView';
 import { MaterialLibrary, type FinishResolver } from './materials';
+import { ModelCache, loadGlb, type ModelLoader } from './models';
 import { buildSiteLine } from './site';
 
 export { OPENING_PARTS, type H3xKind, type OpeningPart } from './floorView';
@@ -31,6 +33,14 @@ const FLOOR_GEOMETRY_KINDS = new Set([
  */
 export type H3xViewMode = 'active' | 'cutaway' | 'all';
 
+/** A preset's model that could not be loaded (`H3xScene.onAssetError`); its items stay procedural. */
+export interface AssetErrorEvent {
+  preset: Id;
+  /** The preset's reference (URL or `asset:<id>`). */
+  ref: string;
+  error: Error;
+}
+
 /**
  * A three.js scene graph kept in sync with an H3xDocument: one Group per floor
  * (`h3x-floor-<id>`, lowest first) holding its walls, room floors, joins, columns, stairs,
@@ -48,14 +58,22 @@ export class H3xScene {
   private mode: H3xViewMode = 'all';
   private roofsShown = true;
   private readonly listeners = new Set<() => void>();
+  private readonly assetErrorListeners = new Set<(e: AssetErrorEvent) => void>();
+  private readonly models: ModelCache;
   private readonly unsubscribe: () => void;
   private readonly unsubscribeActive: () => void;
   private disposed = false;
 
   constructor(
     private readonly doc: H3xDocument,
-    opts: { materials?: MaterialLibrary; resolveFinish?: FinishResolver } = {},
+    opts: {
+      materials?: MaterialLibrary;
+      resolveFinish?: FinishResolver;
+      /** Loads item models (default `loadGlb`). */
+      loadModel?: ModelLoader;
+    } = {},
   ) {
+    this.models = new ModelCache(opts.loadModel ?? loadGlb, (url) => this.onModelSettled(url));
     this.ownsMaterials = !opts.materials;
     this.materials = opts.materials ?? new MaterialLibrary({ resolveFinish: opts.resolveFinish });
     this.root.name = 'h3x-root';
@@ -159,6 +177,17 @@ export class H3xScene {
     };
   }
 
+  /**
+   * Subscribe to item models that fail to load (once per preset in use and URL). Returns an
+   * unsubscribe function.
+   */
+  onAssetError(fn: (e: AssetErrorEvent) => void): () => void {
+    this.assetErrorListeners.add(fn);
+    return () => {
+      this.assetErrorListeners.delete(fn);
+    };
+  }
+
   /** Rebuilds every floor from the document. A no-op after dispose(). */
   rebuild(): void {
     if (this.disposed) return;
@@ -176,8 +205,36 @@ export class H3xScene {
     this.removeSite();
     for (const view of this.views.values()) view.dispose();
     this.views.clear();
+    this.models.dispose();
     this.listeners.clear();
+    this.assetErrorListeners.clear();
     if (this.ownsMaterials) this.materials.dispose();
+  }
+
+  /** A model load ended: redraw the floors with items using it, or report the failure. */
+  private onModelSettled(url: string): void {
+    if (this.disposed) return;
+    const presets = this.doc.presets;
+    const floors = new Set<Id>();
+    const failedPresets = new Map<Id, string>();
+    for (const f of this.doc.project.floors) {
+      for (const item of Object.values(f.items)) {
+        const ref = presets(item.preset)?.assets?.model;
+        if (ref === undefined || resolveAssetUrl(this.doc.project, ref) !== url) continue;
+        floors.add(f.id);
+        failedPresets.set(item.preset, ref);
+      }
+    }
+    const result = this.models.get(url);
+    if (result instanceof Error) {
+      for (const [preset, ref] of failedPresets) {
+        for (const fn of [...this.assetErrorListeners]) fn({ preset, ref, error: result });
+      }
+      return;
+    }
+    if (floors.size === 0) return;
+    this.syncFloors(floors);
+    this.notify();
   }
 
   private view(floorId: Id = this.doc.activeFloorId): FloorView | undefined {
@@ -255,12 +312,16 @@ export class H3xScene {
     above: Readonly<Floor> | undefined,
   ): FloorContext {
     const presets = this.doc.presets;
-    if (!below) return { above, openings: [], presets };
+    const models = this.models;
+    const assetUrl = (ref: string | undefined) => resolveAssetUrl(this.doc.project, ref);
+    if (!below) return { above, openings: [], presets, models, assetUrl };
     const rise = stairRise(below as Floor, floor as Floor);
     return {
       above,
       openings: Object.values(below.stairs).map((s) => stairOutline(s, rise)),
       presets,
+      models,
+      assetUrl,
     };
   }
 
