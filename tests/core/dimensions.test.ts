@@ -8,6 +8,7 @@ import {
   moveAxis,
   moveNode,
   removeDimension,
+  removeFloor,
   removeNode,
   setDimensionOffset,
   type H3xValidationError,
@@ -127,5 +128,30 @@ describe('dimension commands', () => {
       floors: [f],
     } as Project);
     expect(doc.floor.dimensions).toEqual({});
+  });
+
+  it('undo of a floor removal brings its dimensions back', () => {
+    const doc = mk();
+    const f2 = addFloor({ position: 'above' });
+    doc.execute(f2);
+    doc.setActiveFloor(f2.createdId);
+    const cmd = addDimension({ x: 0, y: 0 }, { x: 3, y: 0 }, 0.5);
+    doc.execute(cmd);
+    doc.setActiveFloor('f1');
+    doc.execute(removeFloor(f2.createdId));
+    doc.undo();
+    const f = doc.project.floors.find((x) => x.id === f2.createdId)!;
+    expect(f.dimensions[cmd.createdId]?.b.x).toBe(3);
+  });
+
+  it('rejects an id that is already used on the floor', () => {
+    const doc = mk();
+    doc.execute(addDimension({ x: 0, y: 0 }, { x: 3, y: 0 }, 0.5, 'd1'));
+    expect(code(() => doc.execute(addDimension({ x: 0, y: 1 }, { x: 3, y: 1 }, 0.5, 'd1')))).toBe(
+      'duplicate-id',
+    );
+    expect(code(() => doc.execute(addDimension({ x: 0, y: 1 }, { x: 3, y: 1 }, 0.5, 'n1')))).toBe(
+      'duplicate-id',
+    );
   });
 });
