@@ -530,12 +530,19 @@ function extractLines(faces: RoofFace[], gables: GableLine[]): RoofBody['lines']
       for (const [lo, hi] of free) {
         const p = lerp(a, b, lo);
         const q = lerp(a, b, hi);
-        const onGable = gables.some((g) =>
-          [p, q].every((s) => {
+        // On the gable's line and within its length (a collinear edge elsewhere is an eave).
+        const onGable = gables.some((g) => {
+          const gx = g.b.x - g.a.x;
+          const gy = g.b.y - g.a.y;
+          const glen = Math.hypot(gx, gy);
+          return [p, q].every((s) => {
             const dd = (s.x - g.a.x) * g.rn.x + (s.y - g.a.y) * g.rn.y;
-            return Math.abs(dd) < TOL || Math.abs(dd - g.offset) < TOL;
-          }),
-        );
+            if (!(Math.abs(dd) < TOL || Math.abs(dd - g.offset) < TOL)) return false;
+            if (glen === 0) return true;
+            const along = ((s.x - g.a.x) * gx + (s.y - g.a.y) * gy) / glen;
+            return along > -TOL && along < glen + TOL;
+          });
+        });
         lines.push({ kind: onGable ? 'rake' : 'eave', a: p, b: q });
       }
     });
