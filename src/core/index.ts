@@ -64,6 +64,13 @@ export type { OpeningClearances } from './openings/clearance';
 export { normalizeOpening } from './openings/normalize';
 export { OPENING_PRESETS, createPresetResolver, presetOpening } from './openings/presets';
 export { addColumn, moveColumn, removeColumn, setSite } from './commands/columns';
+export {
+  addAxis,
+  moveAxis,
+  removeAxis,
+  renameAxis,
+  validateAxisLabel,
+} from './commands/axes';
 export { addStair, updateStair, removeStair, validateStairParams } from './commands/stairs';
 export {
   addRoof,

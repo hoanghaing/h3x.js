@@ -3,6 +3,7 @@ import type {
   EntityKind,
   Floor,
   FloorProps,
+  GridAxis,
   Id,
   Item,
   Opening,
@@ -16,6 +17,9 @@ import type {
   Wall,
 } from '../types';
 
+/** Kinds stored on the project rather than on a floor; their changes carry no `floorId`. */
+export const isProjectLevel = (kind: EntityKind): boolean => kind === 'site' || kind === 'axis';
+
 interface EntityByKind {
   node: PlanNode;
   wall: Wall;
@@ -26,6 +30,7 @@ interface EntityByKind {
   stair: Stair;
   roof: Roof;
   site: Site;
+  axis: GridAxis;
   floor: FloorProps;
 }
 
@@ -34,7 +39,7 @@ interface EntityByKind {
  * narrow to the entity type. null = absent. Snapshots are plain data.
  * `floorId` names the floor the entity lives on. Commands may leave it out
  * for the active floor (`H3xDocument` stamps it); after `execute` it is set on
- * every change except `kind: 'site'`, and for `kind: 'floor'` it equals `id`.
+ * every change except the project-level kinds (`site`, `axis`), and for `kind: 'floor'` it equals `id`.
  */
 export type EntityChange = {
   [K in EntityKind]: {
@@ -104,6 +109,14 @@ function put(project: Project, c: EntityChange, snap: EntityChange['after']): vo
   if (c.kind === 'site') {
     if (snap === null) delete project.site;
     else project.site = structuredClone(snap) as Site;
+    return;
+  }
+  if (c.kind === 'axis') {
+    const axes = { ...project.axes };
+    if (snap === null) delete axes[c.id];
+    else axes[c.id] = structuredClone(snap) as GridAxis;
+    if (Object.keys(axes).length > 0) project.axes = axes;
+    else delete project.axes;
     return;
   }
   if (c.kind === 'floor') {

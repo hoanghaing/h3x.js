@@ -1,5 +1,5 @@
 import type { Command, CommandContext, EntityChange } from '../document/changes';
-import { applyChanges, mergeChanges } from '../document/changes';
+import { applyChanges, isProjectLevel, mergeChanges } from '../document/changes';
 import { deepEqual } from '../document/history';
 import { signedArea } from '../geometry/polygon';
 import { EPS, add, dot, scale, sub, tidy } from '../geometry/vec';
@@ -268,7 +268,7 @@ export function sequence(
         const changes = cmd
           .run(sub)
           .map((c) =>
-            c.kind === 'site' || c.floorId ? c : ({ ...c, floorId: ctx.floorId } as EntityChange),
+            isProjectLevel(c.kind) || c.floorId ? c : ({ ...c, floorId: ctx.floorId } as EntityChange),
           );
         applyChanges(project, changes, 'forward');
         all = mergeChanges(all, changes);

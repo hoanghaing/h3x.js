@@ -189,6 +189,13 @@ export interface Site {
   /** Counter-clockwise ground outline. */
   points: Vec2[];
 }
+/** A labelled axis line (trục) shared by every floor. */
+export interface GridAxis {
+  id: Id;
+  label: string;
+  a: Vec2;
+  b: Vec2;
+}
 export interface Floor {
   id: Id;
   level: number;
@@ -216,6 +223,8 @@ export interface Project {
   meta: ProjectMeta;
   floors: Floor[];
   site?: Site;
+  /** Axis grid shared by every floor. */
+  axes?: Record<Id, GridAxis>;
 }
 export interface PresetInfo {
   mount: Mount;
@@ -227,7 +236,7 @@ export interface PresetInfo {
 }
 export type PresetResolver = (presetId: string) => PresetInfo | undefined;
 export type EntityKind =
-  'node' | 'wall' | 'opening' | 'room' | 'item' | 'column' | 'stair' | 'roof' | 'site' | 'floor';
+  'node' | 'wall' | 'opening' | 'room' | 'item' | 'column' | 'stair' | 'roof' | 'site' | 'axis' | 'floor';
 export interface Issue {
   code: string;
   ids: Id[];

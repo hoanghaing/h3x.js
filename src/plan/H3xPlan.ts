@@ -15,6 +15,7 @@ import type {
   Transform,
   Vec2,
 } from '../core';
+import { isProjectLevel } from '../core/document/changes';
 import { Emitter } from '../core/document/emitter';
 import {
   isWarningIssue,
@@ -174,7 +175,7 @@ export interface OpeningEditRequest {
 }
 
 /** The floor a change is on; undefined for the (project-level) site. */
-const floorOf = (c: EntityChange): Id | undefined => (c.kind === 'site' ? undefined : c.floorId);
+const floorOf = (c: EntityChange): Id | undefined => (isProjectLevel(c.kind) ? undefined : c.floorId);
 
 const issueKey = (list: Issue[]): string =>
   list.map((i) => `${i.code}:${[...i.ids].join(',')}`).join('|');
@@ -937,7 +938,7 @@ export class H3xPlan {
     // The change removed the active floor: 'activefloor' follows and rebuilds.
     if (!this.doc.floorById(active)) return;
     const below = this.doc.floorBelow(active)?.id;
-    const own = e.changes.filter((c) => c.kind === 'site' || floorOf(c) === active);
+    const own = e.changes.filter((c) => isProjectLevel(c.kind) || floorOf(c) === active);
     if (e.reason === 'load' || own.length > FULL_RECONCILE_THRESHOLD) {
       this.reconcileAll();
       this.refreshUnderlay();
