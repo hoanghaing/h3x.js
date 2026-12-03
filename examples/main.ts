@@ -36,6 +36,7 @@ import {
   DrawWallTool,
   H3xPlan,
   OpeningTool,
+  ItemTool,
   RoofTool,
   SelectEditTool,
   StairTool,
@@ -62,6 +63,8 @@ let viewer: H3xViewer;
 let plan: H3xPlan;
 /** The OpeningTool in use, so the preset select can change it without re-creating it. */
 let openingTool: OpeningTool | null = null;
+/** The ItemTool in use, so the item select can change it. */
+let itemTool: ItemTool | null = null;
 let teardown: Array<() => void> = [];
 
 /** Re-applies the drawing options of the toolbar checkboxes to a new plan. */
@@ -82,6 +85,7 @@ function mount(next: H3xDocument): void {
   scene = new H3xScene(doc);
   viewer = new H3xViewer(appHost, scene, { editing: true });
   openingTool = null;
+  itemTool = null;
   scene.setViewMode(viewSelect.value as H3xViewMode);
   viewer.setRoofsVisible(roofsCheck.checked);
   viewer.fitToContent();
@@ -165,6 +169,7 @@ function mount(next: H3xDocument): void {
 function useTool(tool: Tool | null): void {
   plan.setTool(tool);
   openingTool = tool instanceof OpeningTool ? tool : null;
+  itemTool = tool instanceof ItemTool ? tool : null;
   viewer.setPlacement(openingTool ? { preset: openingPresetSelect.value } : null);
 }
 
@@ -255,6 +260,7 @@ const roofsCheck = document.getElementById('chk-roofs') as HTMLInputElement;
 const roofPresetSelect = document.getElementById('sel-roof-preset') as HTMLSelectElement;
 const roofModeSelect = document.getElementById('sel-roof-mode') as HTMLSelectElement;
 const openingPresetSelect = document.getElementById('sel-opening-preset') as HTMLSelectElement;
+const itemPresetSelect = document.getElementById('sel-item-preset') as HTMLSelectElement;
 
 mount(H3xDocument.fromXML(townhouseXml));
 
@@ -578,6 +584,15 @@ on('btn-stair', () => {
 on('btn-opening', () => {
   useTool(new OpeningTool({ preset: openingPresetSelect.value }));
   say('Cửa: nhấp lên tường để đặt; Space đổi chiều mở, giữ Alt để bỏ bám');
+});
+on('btn-item', () => {
+  useTool(new ItemTool({ preset: itemPresetSelect.value }));
+  say(
+    'Đặt đồ: nhấp để đặt (đồ treo tường bám mặt tường gần nhất); Space xoay 90°, giữ Alt để bỏ bám',
+  );
+});
+itemPresetSelect.addEventListener('change', () => {
+  itemTool?.setOptions({ preset: itemPresetSelect.value });
 });
 // A new preset replaces the selected door or window's preset at once (same wall and centre) and
 // applies to the next ones the tool places.
