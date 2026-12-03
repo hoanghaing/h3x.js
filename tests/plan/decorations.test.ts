@@ -59,7 +59,10 @@ describe('plan decorations', () => {
     plan.setScaleBar(true);
     plan.setView({ scale: 40 });
     const bar = plan.svg.querySelector('[data-h3x-scalebar]')!;
-    expect(Array.from(bar.querySelectorAll('text')).map((t) => t.textContent)).toEqual(['0', '2 m']);
+    expect(Array.from(bar.querySelectorAll('text')).map((t) => t.textContent)).toEqual([
+      '0',
+      '2 m',
+    ]);
     plan.setView({ scale: 100 });
     expect(
       Array.from(plan.svg.querySelectorAll('[data-h3x-scalebar] text')).map((t) => t.textContent),

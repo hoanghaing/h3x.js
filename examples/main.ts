@@ -8,6 +8,8 @@ import {
   removeFloor,
   setFloorHeight,
   setGroundElevation,
+  setNorth,
+  updateText,
   setSlabThickness,
   stairParams,
   updateStair,
@@ -19,6 +21,8 @@ import {
 import {
   AxisTool,
   DimensionTool,
+  LevelMarkTool,
+  TextTool,
   ColumnTool,
   DrawSiteTool,
   DrawWallTool,
@@ -52,6 +56,16 @@ let plan: H3xPlan;
 let openingTool: OpeningTool | null = null;
 let teardown: Array<() => void> = [];
 
+/** Re-applies the drawing options of the toolbar checkboxes to a new plan. */
+function applyPlanOptions(): void {
+  const checked = (id: string): boolean =>
+    (document.getElementById(id) as HTMLInputElement).checked;
+  plan.setDimensionChains(checked('chk-chains'));
+  plan.setNorthArrow(checked('chk-north'));
+  plan.setScaleBar(checked('chk-scalebar'));
+  plan.setWallStyle(checked('chk-hatch') ? 'hatch' : 'solid');
+}
+
 /** Attaches a plan and a 3D viewer to `next`, disposing whatever was attached before. */
 function mount(next: H3xDocument): void {
   for (const fn of teardown) fn();
@@ -65,7 +79,12 @@ function mount(next: H3xDocument): void {
   plan = new H3xPlan(planHost, doc, { stairLabels: { up: 'LÊN', down: 'XUỐNG' } });
   plan.setRoofsVisible(roofsCheck.checked);
   plan.fitToContent();
+  applyPlanOptions();
   teardown = [
+    plan.on('textEditRequest', (e) => {
+      const input = document.getElementById('txt-note') as HTMLInputElement;
+      if (input.value.trim()) doc.tryExecute(updateText(e.textId, { text: input.value }));
+    }),
     attachLengthInput(plan, planHost),
     attachSegmentLengthInput(plan, planHost),
     attachOpeningDistanceInput(plan, planHost, say),
@@ -420,6 +439,28 @@ on('btn-dimension', () => {
 });
 const chainsCheck = document.getElementById('chk-chains') as HTMLInputElement;
 chainsCheck.addEventListener('change', () => plan.setDimensionChains(chainsCheck.checked));
+const noteInput = document.getElementById('txt-note') as HTMLInputElement;
+on('btn-level', () => {
+  useTool(new LevelMarkTool());
+  say('Cốt: nhấp để đặt (giá trị theo cao độ tầng)');
+});
+on('btn-text', () => {
+  useTool(new TextTool({ text: () => noteInput.value }));
+  say('Chữ: nhấp để đặt nội dung trong ô bên cạnh');
+});
+const northCheck = document.getElementById('chk-north') as HTMLInputElement;
+const northInput = document.getElementById('num-north') as HTMLInputElement;
+northCheck.addEventListener('change', () => plan.setNorthArrow(northCheck.checked));
+northInput.addEventListener('change', () => {
+  const v = Number(northInput.value);
+  if (Number.isFinite(v)) doc.tryExecute(setNorth(v));
+});
+const scaleBarCheck = document.getElementById('chk-scalebar') as HTMLInputElement;
+scaleBarCheck.addEventListener('change', () => plan.setScaleBar(scaleBarCheck.checked));
+const hatchCheck = document.getElementById('chk-hatch') as HTMLInputElement;
+hatchCheck.addEventListener('change', () =>
+  plan.setWallStyle(hatchCheck.checked ? 'hatch' : 'solid'),
+);
 on('btn-stair', () => {
   useTool(new StairTool({ type: 'U', turn: 'landing', hand: 'right', flightWidth: 0.9 }));
   say('Cầu thang: kéo một ô chữ nhật (bám góc mặt tường), chọn rồi chỉnh kiểu ở góc phải dưới');
