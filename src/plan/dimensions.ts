@@ -1,4 +1,4 @@
-import type { Floor, Id, Vec2 } from '../core';
+import type { Dimension, Floor, Id, Vec2 } from '../core';
 import { add, dot, leftNormal, normalize, scale, sub } from '../core/geometry/vec';
 import type { Selection } from './types';
 import type { View } from './view';
@@ -62,5 +62,57 @@ export function dimensionLabel(
     at: add(mid, off),
     angle,
     line,
+  };
+}
+
+/** Screen gap (px) between a measured point and its extension line, and the overshoot past the dimension line. */
+const EXT_GAP_PX = 2;
+const EXT_OVER_PX = 3;
+/** Half length (px) of the 45° tick at each end of a dimension line. */
+const TICK_PX = 4;
+/** Distance (px) of the length text from the dimension line. */
+const TEXT_GAP_PX = 8;
+
+export interface ManualDimensionShape {
+  /** The dimension line, parallel to a-b at the offset. */
+  line: [Vec2, Vec2];
+  /** Path of the dimension line and its ticks. */
+  path: string;
+  /** Path of the two extension lines ('' when the offset is 0). */
+  ext: string;
+  text: string;
+  at: Vec2;
+  angle: number;
+}
+
+const seg = (p: Vec2, q: Vec2): string => `M${p.x},${p.y}L${q.x},${q.y}`;
+
+/** How a manual dimension is drawn at `view`'s scale. */
+export function manualDimensionShape(d: Dimension, view: View): ManualDimensionShape {
+  const delta = sub(d.b, d.a);
+  const dir = normalize(delta);
+  const n = leftNormal(dir);
+  const off = scale(n, d.offset);
+  const line: [Vec2, Vec2] = [add(d.a, off), add(d.b, off)];
+  const px = 1 / view.scale;
+  const sign = d.offset >= 0 ? 1 : -1;
+  const tick = scale(normalize(add(dir, n)), TICK_PX * px);
+  const ticks = line.map((p) => seg(sub(p, tick), add(p, tick))).join('');
+  let ext = '';
+  if (Math.abs(d.offset) > EXT_GAP_PX * px) {
+    const from = scale(n, sign * EXT_GAP_PX * px);
+    const over = scale(n, sign * EXT_OVER_PX * px);
+    ext = seg(add(d.a, from), add(line[0], over)) + seg(add(d.b, from), add(line[1], over));
+  }
+  let angle = (Math.atan2(delta.y, delta.x) * 180) / Math.PI;
+  if (angle > 90) angle -= 180;
+  else if (angle <= -90) angle += 180;
+  return {
+    line,
+    path: seg(line[0], line[1]) + ticks,
+    ext,
+    text: Math.hypot(delta.x, delta.y).toFixed(2),
+    at: add(scale(add(line[0], line[1]), 0.5), scale(n, sign * TEXT_GAP_PX * px)),
+    angle,
   };
 }

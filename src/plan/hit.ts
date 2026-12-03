@@ -17,6 +17,7 @@ import type { Junction, WallCorners } from '../shared/walls/joins';
 import { openingShape, type OpeningShape } from './openings';
 import { roofHit } from './roofs';
 import { axisBubbles } from './render';
+import { manualDimensionShape } from './dimensions';
 import { AXIS_BUBBLE_PX } from './style';
 import { columnShape, inRoomShape, itemFootprint, wallOutline } from './shapes';
 import type { PlanKind, Rect, ScreenPoint } from './types';
@@ -24,7 +25,8 @@ import { planToScreen, screenToPlan, type View } from './view';
 
 export type HitTarget =
   | { kind: PlanKind; id: Id }
-  | { kind: 'dimension'; id: Id }
+  /** The length label of a wall (typing a length). */
+  | { kind: 'wallLength'; id: Id }
   /** The label bubble at end `end` of an axis. */
   | { kind: 'axisEnd'; id: Id; end: 'a' | 'b' }
   /** A jamb handle of the selected opening. */
@@ -67,6 +69,8 @@ const NODE_TOLERANCE_PX = 8;
 /** Reach (px) of an opening's jamb handle. */
 export const OPENING_HANDLE_PX = 8;
 const WALL_TOLERANCE_PX = 4;
+/** Reach (px) around the centre of a manual dimension's length text. */
+const DIMENSION_TEXT_REACH_PX = 12;
 
 export function hitTest(scene: HitScene, s: ScreenPoint): HitTarget {
   const { floor, view } = scene;
@@ -116,8 +120,17 @@ export function hitTest(scene: HitScene, s: ScreenPoint): HitTarget {
   for (const d of scene.dimensions) {
     const r = d.rect;
     if (s.x >= r.x && s.x <= r.x + r.width && s.y >= r.y && s.y <= r.y + r.height) {
-      return { kind: 'dimension', id: d.wallId };
+      return { kind: 'wallLength', id: d.wallId };
     }
+  }
+
+  for (const d of Object.values(floor.dimensions ?? {})) {
+    const shape = manualDimensionShape(d, view);
+    const cp = closestPointOnSegment(p, shape.line[0], shape.line[1]).point;
+    const nearLine = Math.hypot(cp.x - p.x, cp.y - p.y) * view.scale <= WALL_TOLERANCE_PX;
+    const nearText =
+      Math.hypot(shape.at.x - p.x, shape.at.y - p.y) * view.scale <= DIMENSION_TEXT_REACH_PX;
+    if (nearLine || nearText) return { kind: 'dimension', id: d.id };
   }
 
   const axes = Object.values(scene.axes ?? {});

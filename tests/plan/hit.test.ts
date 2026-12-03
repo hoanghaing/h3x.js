@@ -141,7 +141,7 @@ describe('hitTest', () => {
     const s = scene({
       dimensions: [{ wallId: 'w1', rect: { x: p.x - 10, y: p.y - 5, width: 20, height: 10 } }],
     });
-    expect(hitTest(s, p)).toEqual({ kind: 'dimension', id: 'w1' });
+    expect(hitTest(s, p)).toEqual({ kind: 'wallLength', id: 'w1' });
   });
   it('skips an open room instead of throwing', () => {
     const s = scene();

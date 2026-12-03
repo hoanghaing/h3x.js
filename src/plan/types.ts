@@ -1,7 +1,17 @@
 import type { Id, Issue } from '../core';
 
 export type PlanKind =
-  'node' | 'wall' | 'room' | 'opening' | 'item' | 'column' | 'stair' | 'roof' | 'site' | 'axis';
+  | 'node'
+  | 'wall'
+  | 'room'
+  | 'opening'
+  | 'item'
+  | 'column'
+  | 'stair'
+  | 'roof'
+  | 'site'
+  | 'axis'
+  | 'dimension';
 
 export interface Selection {
   kind: PlanKind;

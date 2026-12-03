@@ -32,6 +32,7 @@ export const LAYER_OF: Record<PlanKind, LayerName> = {
   roof: 'roofs',
   site: 'site',
   axis: 'axes',
+  dimension: 'dimensions',
 };
 export const KINDS = Object.keys(LAYER_OF) as PlanKind[];
 
@@ -45,6 +46,7 @@ export const COLLECTION = {
   column: 'columns',
   stair: 'stairs',
   roof: 'roofs',
+  dimension: 'dimensions',
 } as const satisfies Record<Exclude<PlanKind, 'site' | 'axis'>, keyof Floor>;
 
 export const isPlanKind = (kind: string): kind is PlanKind => kind in LAYER_OF;

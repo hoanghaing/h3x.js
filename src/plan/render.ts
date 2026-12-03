@@ -1,5 +1,6 @@
 import type {
   Column,
+  Dimension,
   Floor,
   GridAxis,
   Id,
@@ -25,6 +26,7 @@ import {
 } from './openings';
 import { columnShape, itemFootprint, roomLabel, roomPath, wallOutline } from './shapes';
 import { roofOwnShapes } from './roofs';
+import { manualDimensionShape } from './dimensions';
 import { stairOwnShapes, type StairLabels } from './stairs';
 import { AXIS_BUBBLE_PX, NODE_RADIUS_PX } from './style';
 import { NON_SCALING, pointsAttr, screenSpaceTransform, setAttr, setText, svgEl } from './svg';
@@ -121,7 +123,8 @@ export type KindEntity =
   | { kind: 'stair'; entity: Stair }
   | { kind: 'roof'; entity: Roof }
   | { kind: 'site'; entity: Site }
-  | { kind: 'axis'; entity: GridAxis };
+  | { kind: 'axis'; entity: GridAxis }
+  | { kind: 'dimension'; entity: Dimension };
 
 /** The `<g>` of one entity with the (empty) children its updater fills in. */
 export function createEntityElement(kind: PlanKind, id: Id, prefix: string): SVGGElement {
@@ -137,6 +140,9 @@ export function createEntityElement(kind: PlanKind, id: Id, prefix: string): SVG
       break;
     case 'column':
       g.append(svgEl('circle', NON_SCALING), svgEl('polygon', NON_SCALING));
+      break;
+    case 'dimension':
+      g.append(svgEl('path', NON_SCALING), svgEl('path', NON_SCALING), svgEl('text'));
       break;
     case 'axis':
       g.append(
@@ -228,6 +234,15 @@ export function updateEntityElement(g: SVGGElement, e: KindEntity, ctx: RenderCo
     }
     case 'site':
       return setAttr(first, 'points', pointsAttr(e.entity.points));
+    case 'dimension': {
+      const s = manualDimensionShape(e.entity, ctx.view);
+      const [, ext, text] = Array.from(g.children);
+      setAttr(first, 'd', s.path);
+      setAttr(ext!, 'd', s.ext);
+      setAttr(text!, 'transform', screenSpaceTransform(ctx.view, s.at, s.angle));
+      setText(text!, s.text);
+      return;
+    }
     case 'axis': {
       const x = e.entity;
       const [, ca, cb, ta, tb] = Array.from(g.children);

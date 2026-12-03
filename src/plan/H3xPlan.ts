@@ -20,6 +20,7 @@ import { Emitter } from '../core/document/emitter';
 import {
   isWarningIssue,
   removeAxis,
+  removeDimension,
   removeColumn,
   removeItem,
   removeNode,
@@ -710,7 +711,9 @@ export class H3xPlan {
                         ? setSite(null)
                         : sel.kind === 'axis'
                           ? removeAxis(sel.id)
-                          : null;
+                          : sel.kind === 'dimension'
+                            ? removeDimension(sel.id)
+                            : null;
     if (!cmd) return false;
     const res = this.doc.tryExecute(cmd);
     if (!res.ok) {
@@ -928,7 +931,7 @@ export class H3xPlan {
     }
     if (scaleChanged) {
       // Screen-space children (labels, handles) are counter-scaled.
-      for (const kind of ['node', 'room', 'stair', 'roof', 'axis'] as const) {
+      for (const kind of ['node', 'room', 'stair', 'roof', 'axis', 'dimension'] as const) {
         for (const id of this.dom.elements[kind].keys()) this.syncEntity(kind, id);
       }
       this.refreshUnderlay(); // stair labels below
