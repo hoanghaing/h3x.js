@@ -18,6 +18,8 @@ export * from './roofs';
 
 export * from './openingParts';
 
+export * from './itemParts';
+
 export * from './site';
 
 export * from './materials';

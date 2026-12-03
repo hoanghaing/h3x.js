@@ -121,6 +121,15 @@ export class H3xScene {
     return this.view(floorId)?.openingMeshes(id) ?? [];
   }
 
+  /**
+   * The meshes of an item, one per material role it uses, in `ITEM_ROLES` order (`wood`,
+   * `fabric`, `porcelain`, `metal`, `plastic`, `light`), named `h3x-item-<id>-<role>`. Empty when
+   * its preset or wall does not resolve.
+   */
+  getItemMeshes(id: Id, floorId?: Id): Mesh[] {
+    return this.view(floorId)?.itemMeshes(id) ?? [];
+  }
+
   getWallMesh(id: Id, floorId?: Id): Mesh | undefined {
     return this.view(floorId)?.wallMeshes.get(id);
   }

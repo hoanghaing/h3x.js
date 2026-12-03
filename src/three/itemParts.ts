@@ -1,7 +1,7 @@
 import { Vector3, type BufferGeometry } from 'three';
 import type { Floor, ItemRole, ItemSolid, Vec2 } from '../core';
 import { toWorld } from './coords';
-import { box, toGeometry } from './openingParts';
+import { box, toGeometry } from './prism';
 import { TriangleSink } from './triangulate';
 
 /** The roles an item's meshes are split by, in mesh order (`h3x-item-<id>-<role>`). */

@@ -34,6 +34,8 @@ describe('items in 3D', () => {
     doc.execute(cmd);
     const meshes = itemMeshes(scene, cmd.createdId);
     expect(meshes.map((m) => m.name)).toEqual([`h3x-item-${cmd.createdId}-wood`]);
+    expect(scene.getItemMeshes(cmd.createdId)).toEqual(meshes);
+    expect(scene.getItemMeshes('nope')).toEqual([]);
     expect(meshes[0]!.userData).toEqual({
       h3xKind: 'item',
       h3xId: cmd.createdId,
