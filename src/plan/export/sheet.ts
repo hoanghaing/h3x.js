@@ -49,6 +49,8 @@ export interface SheetLayout {
   title: RectMm;
   /** Where the drawing goes: the frame above the title block. */
   area: RectMm;
+  /** The other place it may go: the frame beside (left of) the title block. */
+  side: RectMm;
 }
 
 export function sheetLayout(size: SizeMm): SheetLayout {
@@ -64,7 +66,12 @@ export function sheetLayout(size: SizeMm): SheetLayout {
     width: TITLE_MM.width,
     height: TITLE_MM.height,
   };
-  return { frame, title, area: { ...frame, height: frame.height - TITLE_MM.height } };
+  return {
+    frame,
+    title,
+    area: { ...frame, height: frame.height - TITLE_MM.height },
+    side: { ...frame, width: frame.width - TITLE_MM.width },
+  };
 }
 
 /** Plan-space bounds of what a sheet shows of `floor`, with room for labels and (optionally) chain rows. */
@@ -90,8 +97,16 @@ export function contentBounds(
       pts.push({ x: p.x - o, y: p.y - o }, { x: p.x + o, y: p.y + o });
   }
   for (const t of Object.values(floor.texts)) {
-    const w = Math.max(...t.text.split('\n').map((l) => l.length)) * t.size * 0.6;
-    pts.push(t, { x: t.x + w, y: t.y + t.size });
+    const lines = t.text.split('\n');
+    const w = Math.max(...lines.map((l) => l.length)) * t.size * 0.6;
+    const a = (t.rotation * Math.PI) / 180;
+    const at = (u: number, v: number): Vec2 => ({
+      x: t.x + u * Math.cos(a) - v * Math.sin(a),
+      y: t.y + u * Math.sin(a) + v * Math.cos(a),
+    });
+    const top = t.size;
+    const bottom = -(lines.length - 1) * t.size - 0.2 * t.size;
+    pts.push(at(0, bottom), at(w, bottom), at(w, top), at(0, top));
   }
   if (pts.length === 0) return { min: { x: -1, y: -1 }, max: { x: 1, y: 1 } };
   const m = (mm: number): number => (mm * opts.scale) / 1000;

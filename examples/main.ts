@@ -11,7 +11,7 @@ import {
   setNorth,
   addImage,
   calibrateImage,
-  updateImage,
+  setLocked,
   updateText,
   setSlabThickness,
   stairParams,
@@ -490,7 +490,15 @@ northInput.addEventListener('change', () => {
       );
       input.value = '';
     };
+    img.onerror = () => {
+      say('Không đọc được ảnh này', true);
+      input.value = '';
+    };
     img.src = href;
+  };
+  reader.onerror = () => {
+    say('Không đọc được file', true);
+    input.value = '';
   };
   reader.readAsDataURL(file);
 });
@@ -514,7 +522,7 @@ on('btn-image-scale', () => {
 on('btn-image-lock', () => {
   const images = Object.values(doc.floor.images);
   const lock = images.some((im) => !im.locked);
-  for (const im of images) doc.tryExecute(updateImage(im.id, { locked: lock }));
+  doc.tryExecute(setLocked({ images: images.map((im) => im.id) }, lock));
   say(lock ? 'Đã khóa ảnh nền' : 'Đã mở khóa ảnh nền');
 });
 function exportSheet() {
@@ -533,7 +541,8 @@ function exportSheet() {
     titleLabels: { scale: 'Tỉ lệ', date: 'Ngày', sheet: 'Bản vẽ', designer: 'Thiết kế' },
   });
   if (!r.fits) say(`Bản vẽ không vừa khổ ${paper} ở tỉ lệ 1:${scale}`, true);
-  return { ...r, name: `mat-bang-tang-${level + 1}-1-${scale}` };
+  const floorName = level < 0 ? `ham-${-level}` : `tang-${level + 1}`;
+  return { ...r, name: `mat-bang-${floorName}-1-${scale}` };
 }
 function download(blob: Blob, name: string): void {
   const a = document.createElement('a');

@@ -5,6 +5,7 @@ import {
   roofGeometry,
   stairOutline,
   type Floor,
+  type GridAxis,
   type Id,
   type PresetResolver,
   type Vec2,
@@ -66,10 +67,12 @@ export interface BoxScene {
   presets?: PresetResolver;
   stairRise: number;
   roofsVisible: boolean;
+  axes?: Readonly<Record<Id, GridAxis>>;
 }
 
 /**
- * The walls, openings, columns, stairs, items and roofs of the floor that the rectangle selects:
+ * The walls, openings, columns, stairs, items, roofs, axes, dimensions, level marks, texts and
+ * unlocked images of the floor that the rectangle selects:
  * 'inside' takes those whose outline lies wholly inside it, 'touching' those with any part in it.
  */
 export function selectInRect(
@@ -120,6 +123,33 @@ export function selectInRect(
         : r.points;
       take('roof', r.id, pts);
     }
+  }
+  for (const x of Object.values(scene.axes ?? {})) take('axis', x.id, [x.a, x.b]);
+  for (const d of Object.values(floor.dimensions ?? {})) {
+    const n = { x: -(d.b.y - d.a.y), y: d.b.x - d.a.x };
+    const len = Math.hypot(n.x, n.y) || 1;
+    const o = d.offset / len;
+    take('dimension', d.id, [
+      d.a,
+      d.b,
+      { x: d.a.x + n.x * o, y: d.a.y + n.y * o },
+      { x: d.b.x + n.x * o, y: d.b.y + n.y * o },
+    ]);
+  }
+  for (const m of Object.values(floor.levelMarks ?? {})) take('levelMark', m.id, [m]);
+  for (const t of Object.values(floor.texts ?? {})) take('text', t.id, [t]);
+  for (const im of Object.values(floor.images ?? {})) {
+    if (im.locked) continue;
+    const a = (im.rotation * Math.PI) / 180;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    const corner = (u: number, v: number): Vec2 => ({
+      x: im.x + (u * c - v * s),
+      y: im.y + (u * s + v * c),
+    });
+    const w = im.width / 2;
+    const h = im.height / 2;
+    take('image', im.id, [corner(-w, -h), corner(w, -h), corner(w, h), corner(-w, h)]);
   }
   return out;
 }

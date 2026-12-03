@@ -1,4 +1,6 @@
 export const MIN_WALL_LENGTH = 0.3;
+/** Shortest manual dimension (m). */
+export const MIN_DIMENSION_LENGTH = 0.01;
 export const MIN_ROOM_AREA = 1.0;
 export const OPENING_END_MARGIN = 0.1;
 /** Largest allowed column width / depth (diameter for round columns), in meters. */

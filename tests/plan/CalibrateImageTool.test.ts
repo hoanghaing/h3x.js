@@ -58,4 +58,32 @@ describe('CalibrateImageTool', () => {
     doc.execute(calibrateImage('i1', seen[0]!.p1, seen[0]!.p2, 3));
     expect(doc.floor.images.i1!.width).toBeCloseTo(18);
   });
+
+  it('falls back to the selected image and tests the clicked point, not the snapped one', () => {
+    const el = document.createElement('div');
+    Object.defineProperty(el, 'clientWidth', { configurable: true, value: 800 });
+    Object.defineProperty(el, 'clientHeight', { configurable: true, value: 600 });
+    document.body.appendChild(el);
+    const doc = H3xDocument.fromProject(
+      {
+        version: 1,
+        unit: 'm',
+        meta: { name: 't', created: '' },
+        floors: [oneRoomFloor()],
+      } as Project,
+      { presets: testPresets },
+    );
+    doc.execute(addImage({ href, x: 12, y: 2, width: 2, height: 2 }, 'far'));
+    const seen: ImageMeasure[] = [];
+    const plan = new H3xPlan(el, doc, {
+      tool: new CalibrateImageTool({ onMeasure: (m) => seen.push(m) }),
+    });
+    plans.push(plan);
+    plan.fitToContent();
+    plan.select({ kind: 'image', id: 'far' });
+    click(plan, { x: 0, y: 0 }, false); // on a wall node, not on the image: the selected one is used
+    click(plan, { x: 4, y: 0 }, false);
+    expect(seen[0]?.imageId).toBe('far');
+    expect(seen[0]?.measured).toBeCloseTo(4);
+  });
 });

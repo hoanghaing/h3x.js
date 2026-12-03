@@ -96,4 +96,16 @@ describe('images in the plan', () => {
       '.h3x-plan-image.h3x-plan-selected rect',
     );
   });
+
+  it('dragging an image does not snap it', () => {
+    const { plan, doc } = planOf();
+    fire(plan, 'pointermove', { x: 6, y: 6 });
+    fire(plan, 'pointerdown', { x: 6, y: 6 });
+    fire(plan, 'pointermove', { x: 6.2, y: 6 });
+    fire(plan, 'pointermove', { x: 6.537, y: 6.011 });
+    fire(plan, 'pointerup', { x: 6.537, y: 6.011 });
+    const im = doc.floor.images.i1!;
+    expect(im.x).toBeCloseTo(2.537, 2);
+    expect(im.y).toBeCloseTo(2.011, 2);
+  });
 });

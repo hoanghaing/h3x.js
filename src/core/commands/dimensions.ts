@@ -4,8 +4,8 @@ import { createId } from '../ids';
 import type { DimEnd, Dimension, Id } from '../types';
 import { assertFreeId, fail, notFound } from './shared';
 
-/** Shortest manual dimension (m). */
-export const MIN_DIMENSION_LENGTH = 0.01;
+export { MIN_DIMENSION_LENGTH } from '../constants';
+import { MIN_DIMENSION_LENGTH } from '../constants';
 
 const bad = (id: Id, message: string) => fail('dimension-invalid', [id], message);
 

@@ -152,6 +152,25 @@ export class H3xDocument {
       (f as { levelMarks?: Floor['levelMarks'] }).levelMarks ??= {};
       (f as { texts?: Floor['texts'] }).texts ??= {};
       (f as { images?: Floor['images'] }).images ??= {};
+      for (const d of Object.values(f.dimensions)) {
+        if (![d.a.x, d.a.y, d.b.x, d.b.y, d.offset].every(Number.isFinite)) {
+          throw new H3xValidationError([
+            {
+              code: 'dimension-invalid',
+              ids: [d.id],
+              message: `Dimension ${d.id} needs finite numbers`,
+            },
+          ]);
+        }
+        // Anchors naming a node or axis that does not exist are dropped (the point stays).
+        for (const k of ['a', 'b'] as const) {
+          const e = d[k];
+          const lost =
+            (e.node !== undefined && !f.nodes[e.node]) ||
+            (e.axes && !(project.axes?.[e.axes[0]] && project.axes[e.axes[1]]));
+          if (lost) d[k] = { x: e.x, y: e.y };
+        }
+      }
       const roofIssues = Object.values(f.roofs).flatMap(validateRoofParams);
       if (roofIssues.length > 0) throw new H3xValidationError(roofIssues);
       for (const [id, o] of Object.entries(f.openings)) {

@@ -33,6 +33,7 @@ import {
 } from '../../core';
 import { add, dot, leftNormal, scale, sub, tidy } from '../../core/geometry/vec';
 import type { HitTarget } from '../hit';
+import { imageHit } from '../annotations';
 import {
   ROOF_EDGE_PX,
   ROOF_HANDLE_PX,
@@ -140,6 +141,14 @@ interface Gesture {
 }
 
 const SNAP_RADIUS_PX = 8;
+/** Kinds the arrow keys move through `transformObjects`, by their `ObjectSet` key. */
+const NUDGE_SET: Partial<Record<string, keyof ObjectSet>> = {
+  axis: 'axes',
+  dimension: 'dimensions',
+  levelMark: 'levelMarks',
+  text: 'texts',
+  image: 'images',
+};
 /** Clicks closer than this on one distance label are one double click. */
 const DOUBLE_CLICK_MS = 500;
 
@@ -320,10 +329,22 @@ export class SelectEditTool implements Tool {
     const plan = this.ctx.plan;
     const pick = (sel: { kind: Selectable; id: Id }): void =>
       press.toggle ? plan.toggleSelection(sel) : plan.select(sel);
-    if (t?.kind === 'openingHandle') pick({ kind: 'opening', id: t.id });
+    const under = this.imageUnderRoom(t, press.plan);
+    if (under) pick(under);
+    else if (t?.kind === 'openingHandle') pick({ kind: 'opening', id: t.id });
     else if (t?.kind === 'axisEnd') pick({ kind: 'axis', id: t.id });
     else if (t && selectable(t.kind)) pick({ kind: t.kind, id: t.id });
     else if (t?.kind !== 'wallLength' && !press.toggle) plan.select(null);
+  }
+
+  /** Rooms are not picked by a click: one over an unlocked image picks the (topmost) image. */
+  private imageUnderRoom(t: HitTarget, p: Vec2): { kind: Selectable; id: Id } | null {
+    if (t?.kind !== 'room') return null;
+    const images = Object.values(this.ctx!.doc.floor.images).filter(
+      (im) => !im.locked && imageHit(im, p),
+    );
+    const top = images[images.length - 1];
+    return top ? { kind: 'image', id: top.id } : null;
   }
 
   onDoubleClick(e: PlanPointerEvent): void {
@@ -407,6 +428,17 @@ export class SelectEditTool implements Tool {
       const st = ctx.doc.floor.stairs[sel.id];
       if (!st) return false;
       cmd = updateStair(sel.id, { x: st.x + d.x, y: st.y + d.y });
+    } else if (sel?.kind === 'dimension') {
+      // The line moves across its measured points; the ends (and their anchors) stay.
+      const dm = ctx.doc.floor.dimensions[sel.id];
+      if (!dm) return false;
+      const n = leftNormal(sub(dm.b, dm.a));
+      const len = Math.hypot(n.x, n.y);
+      const step = len === 0 ? 0 : dot(d, n) / len;
+      if (step === 0) return false;
+      cmd = setDimensionOffset(sel.id, tidy(dm.offset + step));
+    } else if (sel && NUDGE_SET[sel.kind]) {
+      cmd = transformObjects({ [NUDGE_SET[sel.kind]!]: [sel.id] }, { kind: 'translate', delta: d });
     } else if (sel?.kind === 'opening') {
       // Along the wall only: the arrow's direction picks the way, its step the distance.
       const o = ctx.doc.floor.openings[sel.id];
@@ -711,7 +743,12 @@ export class SelectEditTool implements Tool {
   /** Moves a level mark or a text note by the drag, its point snapped like a drawn point. */
   private stepAnnotation(g: Gesture, p: Vec2, free: boolean): void {
     const ctx = this.ctx!;
-    const r = ctx.snapDraw(add(g.start, sub(p, this.press!.plan)), undefined, free);
+    // Images are aligned by eye: they never snap.
+    const r = ctx.snapDraw(
+      add(g.start, sub(p, this.press!.plan)),
+      undefined,
+      free || g.kind === 'image',
+    );
     const at = { x: r.point.x, y: r.point.y };
     const cmd =
       g.kind === 'levelMark'
