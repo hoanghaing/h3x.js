@@ -5,6 +5,7 @@ import {
   addLevelMark,
   addText,
   setGroundElevation,
+  updateText,
   type Project,
   type Vec2,
 } from '../../src/core';
@@ -90,5 +91,15 @@ describe('annotations in the plan', () => {
     );
     expect(seen).toHaveLength(1);
     expect(seen[0]!.textId).toBe('t1');
+  });
+
+  it('switches a text between several lines and one', () => {
+    const { plan, doc } = planOf();
+    const el = () => plan.getElement('text', 't1')!.querySelector('text')!;
+    doc.execute(updateText('t1', { text: 'WC\n1' }));
+    expect(el().querySelectorAll('tspan')).toHaveLength(2);
+    doc.execute(updateText('t1', { text: 'WC1' }));
+    expect(el().querySelectorAll('tspan')).toHaveLength(0);
+    expect(el().textContent).toBe('WC1');
   });
 });

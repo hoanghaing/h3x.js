@@ -259,12 +259,16 @@ export function updateEntityElement(g: SVGGElement, e: KindEntity, ctx: RenderCo
       setAttr(first, 'transform', textTransform(t));
       setAttr(first, 'font-size', String(t.size));
       const lines = t.text.split('\n');
-      if (lines.length === 1) setText(first, t.text);
-      else {
+      if (lines.length === 1) {
+        // Leaving several lines: drop the tspans even when their joined text is the same.
+        if (first.childElementCount > 0) first.textContent = t.text;
+        else setText(first, t.text);
+      } else {
+        // Each line at its own y, so blank lines keep their place.
         first.replaceChildren(
           ...lines.map((l, i) => {
-            const span = svgEl('tspan', { x: '0', dy: i === 0 ? '0' : String(t.size) });
-            span.textContent = l;
+            const span = svgEl('tspan', { x: '0', y: String(i * t.size) });
+            span.textContent = l || '\u00a0';
             return span;
           }),
         );
