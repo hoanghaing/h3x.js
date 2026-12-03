@@ -70,7 +70,13 @@ function pieceRing(p: OpeningPiece): Vec2[] | null {
  * A prism over a plan quad between two world heights: 12 triangles wound outward. `always`
  * emits it even when flat (the pick of an empty cut stays a valid, if empty, target).
  */
-function box(sink: TriangleSink, quad: Vec2[], y0: number, y1: number, always = false): void {
+export function box(
+  sink: TriangleSink,
+  quad: Vec2[],
+  y0: number,
+  y1: number,
+  always = false,
+): void {
   let area = 0;
   quad.forEach((a, i) => {
     const b = quad[(i + 1) % quad.length]!;
@@ -94,7 +100,7 @@ function box(sink: TriangleSink, quad: Vec2[], y0: number, y1: number, always = 
   });
 }
 
-function toGeometry(sink: TriangleSink): BufferGeometry {
+export function toGeometry(sink: TriangleSink): BufferGeometry {
   const geom = new BufferGeometry();
   geom.setAttribute('position', new Float32BufferAttribute(sink.positions, 3));
   geom.setAttribute('normal', new Float32BufferAttribute(sink.normals, 3));

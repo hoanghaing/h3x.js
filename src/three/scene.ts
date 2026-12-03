@@ -17,6 +17,7 @@ const FLOOR_GEOMETRY_KINDS = new Set([
   'node',
   'wall',
   'opening',
+  'item',
   'room',
   'column',
   'floor',
@@ -241,9 +242,14 @@ export class H3xScene {
     below: Readonly<Floor> | undefined,
     above: Readonly<Floor> | undefined,
   ): FloorContext {
-    if (!below) return { above, openings: [] };
+    const presets = this.doc.presets;
+    if (!below) return { above, openings: [], presets };
     const rise = stairRise(below as Floor, floor as Floor);
-    return { above, openings: Object.values(below.stairs).map((s) => stairOutline(s, rise)) };
+    return {
+      above,
+      openings: Object.values(below.stairs).map((s) => stairOutline(s, rise)),
+      presets,
+    };
   }
 
   private applyVisibility(): void {

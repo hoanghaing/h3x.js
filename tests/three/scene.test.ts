@@ -46,6 +46,7 @@ describe('H3xScene', () => {
       'h3x-stairs',
       'h3x-roofs',
       'h3x-openings',
+      'h3x-items',
       'h3x-slab',
     ]);
     for (const id of ['w1', 'w2', 'w3', 'w4']) {
