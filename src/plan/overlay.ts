@@ -240,6 +240,29 @@ export function renderRoofHandles(
   }
 }
 
+/** End handles of the selected resizable item (8 px squares), replacing any drawn before. */
+export function renderItemHandles(
+  layer: SVGGElement,
+  view: View,
+  prefix: string,
+  points: readonly Vec2[],
+): void {
+  for (const el of Array.from(layer.querySelectorAll(`.${prefix}-item-handle`))) el.remove();
+  for (const p of points) {
+    layer.appendChild(
+      svgEl('rect', {
+        class: `${prefix}-item-handle`,
+        x: String(-ROOF_HANDLE_HALF_PX),
+        y: String(-ROOF_HANDLE_HALF_PX),
+        width: String(ROOF_HANDLE_HALF_PX * 2),
+        height: String(ROOF_HANDLE_HALF_PX * 2),
+        transform: screenSpaceTransform(view, p),
+        ...NON_SCALING,
+      }),
+    );
+  }
+}
+
 /** Half-side (px) of an opening's jamb handle (8 px squares). */
 const OPENING_HANDLE_HALF_PX = 4;
 

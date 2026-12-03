@@ -34,7 +34,18 @@ export type HitTarget =
   | { kind: 'openingHandle'; id: Id; end: Hinge }
   /** A clear-distance label of the selected opening. */
   | { kind: 'openingDistance'; id: Id; end: Hinge }
+  /** An end handle of the selected resizable item. */
+  | { kind: 'itemHandle'; id: Id; end: ItemEnd }
   | null;
+
+/** An end of an item along its width: `start` at its -x (a wall item's wall-start side). */
+export type ItemEnd = 'start' | 'end';
+
+/** The end handles of the selected resizable item (plan). */
+export interface ItemEditHits {
+  id: Id;
+  handles: ReadonlyArray<{ end: ItemEnd; at: Vec2 }>;
+}
 
 /** The edit aids of the selected opening: jamb handles (plan) and distance labels (screen px). */
 export interface OpeningEditHits {
@@ -66,6 +77,8 @@ export interface HitScene {
   selectedImage?: Id;
   /** Handles and labels of the selected opening; they are drawn on top and hit first. */
   openingEdit?: OpeningEditHits | null;
+  /** End handles of the selected resizable item; drawn on top and hit first. */
+  itemEdit?: ItemEditHits | null;
 }
 
 const NODE_TOLERANCE_PX = 8;
@@ -78,6 +91,21 @@ const DIMENSION_TEXT_REACH_PX = 12;
 export function hitTest(scene: HitScene, s: ScreenPoint): HitTarget {
   const { floor, view } = scene;
   const p = screenToPlan(view, s);
+
+  const itemEdit = scene.itemEdit;
+  if (itemEdit) {
+    let best = OPENING_HANDLE_PX;
+    let end: ItemEnd | undefined;
+    for (const h of itemEdit.handles) {
+      const q = planToScreen(view, h.at);
+      const d = Math.hypot(q.x - s.x, q.y - s.y);
+      if (d <= best) {
+        end = h.end;
+        best = d;
+      }
+    }
+    if (end) return { kind: 'itemHandle', id: itemEdit.id, end };
+  }
 
   const edit = scene.openingEdit;
   if (edit) {
