@@ -1,6 +1,6 @@
 import type { Floor, Hinge, OpeningGeometry, PlacementGuide, Vec2 } from '../core';
 import { dimensionLabel, wallsShowingDimensions, type DimensionState } from './dimensions';
-import { itemFrame } from './items';
+import { itemFrame, itemImageTransform } from './items';
 import type { PlanDom } from './kinds';
 import { createOpeningSymbol, drawOpeningSymbol, type OpeningDistanceLabel } from './openings';
 import {
@@ -118,7 +118,15 @@ export function renderPreview(
 
 /** An opening's symbol, a bar at the pointer, or a closed outline with an optional item symbol. */
 export type GhostShape =
-  OpeningGeometry | { at: Vec2; width: number } | { outline: readonly Vec2[]; symbol?: string };
+  | OpeningGeometry
+  | { at: Vec2; width: number }
+  | { outline: readonly Vec2[]; symbol?: string; image?: GhostImage };
+
+/** A symbol file drawn in a ghost outline's frame (`itemImageTransform`). */
+export interface GhostImage {
+  href: string;
+  fit?: 'stretch' | 'uniform';
+}
 
 /**
  * The ghost of an opening being placed: its symbol, or a bar at the pointer when it has no wall;
@@ -145,7 +153,18 @@ export function renderGhost(layer: SVGGElement, prefix: string, ghost: GhostStat
     createOpeningSymbol(g, prefix);
     if ('outline' in shape) {
       drawOpeningSymbol(g, null, shape.outline);
-      if (shape.symbol && shape.outline.length === 4) {
+      if (shape.image && shape.outline.length === 4) {
+        const { w, d } = itemFrame(shape.outline);
+        g.appendChild(
+          svgEl('image', {
+            href: shape.image.href,
+            width: String(w),
+            height: String(d),
+            transform: itemImageTransform(shape.outline),
+            preserveAspectRatio: shape.image.fit === 'uniform' ? 'xMidYMid meet' : 'none',
+          }),
+        );
+      } else if (shape.symbol && shape.outline.length === 4) {
         const { transform } = itemFrame(shape.outline);
         g.appendChild(svgEl('path', { d: shape.symbol, transform, ...NON_SCALING }));
       }

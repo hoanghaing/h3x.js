@@ -19,6 +19,7 @@ import { isProjectLevel } from '../core/document/changes';
 import { Emitter } from '../core/document/emitter';
 import {
   isWarningIssue,
+  resolveAssetUrl,
   removeAxis,
   removeDimension,
   removeImage,
@@ -1040,6 +1041,10 @@ export class H3xPlan {
     }
     this.joins = computeJoins(this.doc.floor);
     const dirty = dirtyEntities(this.doc.floor, own);
+    // A preset or its files change how every item using it is drawn.
+    if (own.some((c) => c.kind === 'preset' || c.kind === 'asset')) {
+      for (const id of this.dom.elements.item.keys()) dirty.item.add(id);
+    }
     for (const kind of KINDS) for (const id of dirty[kind]) this.syncEntity(kind, id);
     this.syncJoins();
     this.refreshDimensions();
@@ -1189,6 +1194,7 @@ export class H3xPlan {
       view: this._view,
       corners: this.joins.corners,
       presets: this.presets,
+      assetUrl: (ref) => resolveAssetUrl(this.doc.project, ref),
       site: this.doc.project.site,
       axes: this.doc.project.axes,
       prefix: this.prefix,

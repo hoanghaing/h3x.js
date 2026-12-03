@@ -27,7 +27,7 @@ import {
   openingShape,
   type OpeningShape,
 } from './openings';
-import { itemFrame, itemSymbolPaths } from './items';
+import { itemFrame, itemImageTransform, itemSymbolPaths } from './items';
 import { columnShape, itemFootprint, roomLabel, roomPath, wallOutline } from './shapes';
 import { roofOwnShapes } from './roofs';
 import { manualDimensionShape } from './dimensions';
@@ -106,6 +106,8 @@ export interface RenderContext {
   view: View;
   corners: Record<Id, WallCorners>;
   presets: PresetResolver | undefined;
+  /** What an item preset's symbol file reference loads (`resolveAssetUrl`); without it none. */
+  assetUrl?: (ref: string | undefined) => string | undefined;
   site?: Readonly<Site>;
   axes?: Readonly<Record<Id, GridAxis>>;
   /** Stairs of `floor`: rise to the floor above (NaN when none), labels and class prefix. */
@@ -145,9 +147,18 @@ export function createEntityElement(kind: PlanKind, id: Id, prefix: string): SVG
     case 'site':
       g.append(svgEl('polygon', NON_SCALING));
       break;
-    case 'item':
-      g.append(svgEl('polygon', NON_SCALING), svgEl('path', NON_SCALING));
+    case 'item': {
+      const image = svgEl('image', { display: 'none' });
+      // A file that cannot load is hidden and the built-in drawing shown instead, until the
+      // reference changes.
+      image.addEventListener('error', () => {
+        image.setAttribute('data-h3x-failed', image.getAttribute('href') ?? '');
+        image.setAttribute('display', 'none');
+        g.children[1]?.removeAttribute('display');
+      });
+      g.append(svgEl('polygon', NON_SCALING), svgEl('path', NON_SCALING), image);
       break;
+    }
     case 'column':
       g.append(svgEl('circle', NON_SCALING), svgEl('polygon', NON_SCALING));
       break;
@@ -226,16 +237,34 @@ export function updateEntityElement(g: SVGGElement, e: KindEntity, ctx: RenderCo
     case 'item': {
       const fp = itemFootprint(e.entity, ctx.floor, ctx.presets);
       setAttr(first, 'points', fp ? pointsAttr(fp) : '');
-      const symbol = g.children[1];
-      if (!symbol) return;
-      if (!fp) return setAttr(symbol, 'd', '');
+      const [, symbol, image] = Array.from(g.children);
+      if (!symbol || !image) return;
+      if (!fp) {
+        setAttr(image, 'display', 'none');
+        return setAttr(symbol, 'd', '');
+      }
+      const info = ctx.presets?.(e.entity.preset);
       const frame = itemFrame(fp);
       setAttr(symbol, 'transform', frame.transform);
-      return setAttr(
-        symbol,
-        'd',
-        itemSymbolPaths(ctx.presets?.(e.entity.preset)?.symbol, frame.w, frame.d),
+      setAttr(symbol, 'd', itemSymbolPaths(info?.symbol, frame.w, frame.d));
+      const href = ctx.assetUrl?.(info?.assets?.symbol);
+      const shown = href !== undefined && image.getAttribute('data-h3x-failed') !== href;
+      if (!shown) {
+        setAttr(image, 'display', 'none');
+        symbol.removeAttribute('display');
+        return;
+      }
+      setAttr(image, 'href', href);
+      setAttr(image, 'width', String(frame.w));
+      setAttr(image, 'height', String(frame.d));
+      setAttr(image, 'transform', itemImageTransform(fp));
+      setAttr(
+        image,
+        'preserveAspectRatio',
+        info?.assets?.fit === 'uniform' ? 'xMidYMid meet' : 'none',
       );
+      image.removeAttribute('display');
+      return setAttr(symbol, 'display', 'none');
     }
     case 'column': {
       const shape = columnShape(e.entity);

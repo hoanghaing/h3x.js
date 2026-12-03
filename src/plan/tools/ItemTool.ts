@@ -1,5 +1,6 @@
 import {
   addItem,
+  resolveAssetUrl,
   itemFootprint,
   type Floor,
   type Id,
@@ -185,8 +186,14 @@ export class ItemTool implements Tool {
       return;
     }
     const { w, d } = itemFrame(c.outline);
+    const href = resolveAssetUrl(ctx.doc.project, info.assets?.symbol);
+    const fit = info.assets?.fit;
     ctx.showGhost(
-      { outline: c.outline, symbol: itemSymbolPaths(info.symbol, w, d) },
+      {
+        outline: c.outline,
+        symbol: itemSymbolPaths(info.symbol, w, d),
+        ...(href !== undefined ? { image: { href, ...(fit ? { fit } : {}) } } : {}),
+      },
       c.issues.length > 0,
     );
   }
