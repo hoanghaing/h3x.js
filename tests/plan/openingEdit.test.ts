@@ -42,6 +42,7 @@ function emptyFloor(id: string, level: number): Floor {
     columns: {},
     stairs: {},
     roofs: {},
+    dimensions: {},
   };
 }
 

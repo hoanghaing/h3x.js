@@ -20,6 +20,7 @@ import { Emitter } from '../core/document/emitter';
 import {
   isWarningIssue,
   removeAxis,
+  removeDimension,
   removeColumn,
   removeItem,
   removeNode,
@@ -59,6 +60,8 @@ import {
   svgEl,
   type RenderContext,
 } from './render';
+import { screenSpaceTransform } from './svg';
+import { dimensionChains, renderChains } from './chains';
 import type { DimensionState } from './dimensions';
 import {
   renderDropTarget,
@@ -199,6 +202,7 @@ export class H3xPlan {
   private readonly underlay: SVGGElement;
   /** Which dimensions show; editing state is supplied here by later tools. */
   private readonly dimensionState: DimensionState = { selection: null, draggingNode: null };
+  private chainLayer: SVGGElement | null = null;
   private joins: Joins = { corners: {}, junctions: {}, risers: {} };
   private _view: View;
   private readonly unsubscribe: () => void;
@@ -710,7 +714,9 @@ export class H3xPlan {
                         ? setSite(null)
                         : sel.kind === 'axis'
                           ? removeAxis(sel.id)
-                          : null;
+                          : sel.kind === 'dimension'
+                            ? removeDimension(sel.id)
+                            : null;
     if (!cmd) return false;
     const res = this.doc.tryExecute(cmd);
     if (!res.ok) {
@@ -928,7 +934,7 @@ export class H3xPlan {
     }
     if (scaleChanged) {
       // Screen-space children (labels, handles) are counter-scaled.
-      for (const kind of ['node', 'room', 'stair', 'roof', 'axis'] as const) {
+      for (const kind of ['node', 'room', 'stair', 'roof', 'axis', 'dimension'] as const) {
         for (const id of this.dom.elements[kind].keys()) this.syncEntity(kind, id);
       }
       this.refreshUnderlay(); // stair labels below
@@ -1128,5 +1134,34 @@ export class H3xPlan {
 
   private refreshDimensions(): void {
     syncDimensions(this.doc.floor, this._view, this.dimensionState, this.dom);
+    if (!this.dimensionState.chains) {
+      this.chainLayer?.remove();
+      this.chainLayer = null;
+      return;
+    }
+    if (!this.chainLayer) {
+      this.chainLayer = svgEl('g', { class: `${this.prefix}-chains` });
+      this.dom.layers.dimensions.appendChild(this.chainLayer);
+    }
+    const rows = dimensionChains(this.doc.floor, this.doc.project.axes ?? {}, this.joins.corners);
+    renderChains(this.chainLayer, rows, this._view, this.prefix, {
+      el: (tag, attrs) => svgEl(tag, attrs),
+      textTransform: (p, angle) => screenSpaceTransform(this._view, p, angle),
+    });
+  }
+
+  /** Whether the exterior dimension chains (walls and openings, axes, overall) are drawn. */
+  get dimensionChains(): boolean {
+    return this.dimensionState.chains === true;
+  }
+
+  /**
+   * Shows or hides the exterior dimension chains. While shown, the automatic length labels of
+   * exterior walls are hidden; the label of a selected wall or node still shows for typing a length.
+   */
+  setDimensionChains(on: boolean): void {
+    if (this.disposed) return;
+    this.dimensionState.chains = on;
+    this.refreshDimensions();
   }
 }

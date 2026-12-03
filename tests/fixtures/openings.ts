@@ -34,6 +34,7 @@ export function openingFloor(
     columns: {},
     stairs: {},
     roofs: {},
+    dimensions: {},
   };
 }
 

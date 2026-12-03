@@ -74,6 +74,13 @@ export {
   validateAxisLabel,
 } from './commands/axes';
 export type { AxisGridOptions } from './commands/axes';
+export {
+  MIN_DIMENSION_LENGTH,
+  addDimension,
+  removeDimension,
+  setDimensionOffset,
+} from './commands/dimensions';
+export { axisCrossing, followDimensions, followEnd } from './dimensions/follow';
 export { addStair, updateStair, removeStair, validateStairParams } from './commands/stairs';
 export {
   addRoof,

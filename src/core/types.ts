@@ -196,6 +196,20 @@ export interface GridAxis {
   a: Vec2;
   b: Vec2;
 }
+/** One end of a dimension: its point, optionally anchored to a node or to the crossing of two axes. */
+export interface DimEnd {
+  x: number;
+  y: number;
+  node?: Id;
+  axes?: [Id, Id];
+}
+/** Aligned dimension a-b, its line drawn parallel at `offset` m (positive: left of a->b). */
+export interface Dimension {
+  id: Id;
+  a: DimEnd;
+  b: DimEnd;
+  offset: number;
+}
 export interface Floor {
   id: Id;
   level: number;
@@ -211,6 +225,7 @@ export interface Floor {
   columns: Record<Id, Column>;
   stairs: Record<Id, Stair>;
   roofs: Record<Id, Roof>;
+  dimensions: Record<Id, Dimension>;
 }
 export type FloorProps = Pick<Floor, 'id' | 'level' | 'elevation' | 'wallHeight' | 'slabThickness'>;
 export interface ProjectMeta {
@@ -244,6 +259,7 @@ export type EntityKind =
   | 'column'
   | 'stair'
   | 'roof'
+  | 'dimension'
   | 'site'
   | 'axis'
   | 'floor';

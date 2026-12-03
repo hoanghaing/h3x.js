@@ -18,6 +18,7 @@ import {
 } from 'h3x/core';
 import {
   AxisTool,
+  DimensionTool,
   ColumnTool,
   DrawSiteTool,
   DrawWallTool,
@@ -413,6 +414,12 @@ on('btn-axis', () => {
   useTool(new AxisTool());
   say('Trục: nhấp điểm đầu rồi điểm cuối (Esc bỏ điểm đầu)');
 });
+on('btn-dimension', () => {
+  useTool(new DimensionTool());
+  say('Kích thước: nhấp điểm đầu, điểm cuối rồi vị trí đường kích thước (Esc lùi một điểm)');
+});
+const chainsCheck = document.getElementById('chk-chains') as HTMLInputElement;
+chainsCheck.addEventListener('change', () => plan.setDimensionChains(chainsCheck.checked));
 on('btn-stair', () => {
   useTool(new StairTool({ type: 'U', turn: 'landing', hand: 'right', flightWidth: 0.9 }));
   say('Cầu thang: kéo một ô chữ nhật (bám góc mặt tường), chọn rồi chỉnh kiểu ở góc phải dưới');

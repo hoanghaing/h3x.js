@@ -47,6 +47,7 @@ export function oneRoomFloor(): Floor {
     columns: {},
     stairs: {},
     roofs: {},
+    dimensions: {},
   };
 }
 
@@ -83,6 +84,7 @@ export function twoRoomFloor(): Floor {
     columns: {},
     stairs: {},
     roofs: {},
+    dimensions: {},
   };
 }
 

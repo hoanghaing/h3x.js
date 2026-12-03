@@ -30,6 +30,7 @@ function isolatedFloor(): Floor {
     columns: {},
     stairs: {},
     roofs: {},
+    dimensions: {},
   };
 }
 

@@ -2,6 +2,7 @@ import {
   GEOM_TOL,
   dropNode,
   moveAxis,
+  setDimensionOffset,
   moveColumn,
   moveNode,
   moveWall,
@@ -98,7 +99,8 @@ interface Gesture {
     | 'group'
     | 'box'
     | 'axis'
-    | 'axisEnd';
+    | 'axisEnd'
+    | 'dimension';
   id: Id;
   /** Wall drags: unit left normal at gesture start. */
   normal: Vec2;
@@ -143,7 +145,16 @@ const ARROWS: Record<string, Vec2> = {
 };
 
 type Selectable =
-  'node' | 'wall' | 'column' | 'stair' | 'roof' | 'site' | 'axis' | 'opening' | 'item';
+  | 'node'
+  | 'wall'
+  | 'column'
+  | 'stair'
+  | 'roof'
+  | 'site'
+  | 'axis'
+  | 'dimension'
+  | 'opening'
+  | 'item';
 /** |normal component| above which a wall counts as moving along that axis (push / pull guides). */
 const AXIS_PARALLEL = 1 - 1e-9;
 
@@ -155,6 +166,7 @@ const SELECTABLE: ReadonlySet<string> = new Set<Selectable>([
   'roof',
   'site',
   'axis',
+  'dimension',
   'opening',
   'item',
 ]);
@@ -246,7 +258,8 @@ export class SelectEditTool implements Tool {
       kind === 'item' ||
       kind === 'axis' ||
       kind === 'axisEnd' ||
-      kind === 'dimension'
+      kind === 'dimension' ||
+      kind === 'wallLength'
     );
   }
 
@@ -295,13 +308,13 @@ export class SelectEditTool implements Tool {
     if (t?.kind === 'openingHandle') pick({ kind: 'opening', id: t.id });
     else if (t?.kind === 'axisEnd') pick({ kind: 'axis', id: t.id });
     else if (t && selectable(t.kind)) pick({ kind: t.kind, id: t.id });
-    else if (t?.kind !== 'dimension' && !press.toggle) plan.select(null);
+    else if (t?.kind !== 'wallLength' && !press.toggle) plan.select(null);
   }
 
   onDoubleClick(e: PlanPointerEvent): void {
     const ctx = this.ctx;
     if (!ctx || this.gesture) return;
-    if (e.hit?.kind === 'dimension') {
+    if (e.hit?.kind === 'wallLength') {
       ctx.plan.emitLengthEditRequest(e.hit.id, e.plan);
     } else if (e.hit?.kind === 'opening' || e.hit?.kind === 'openingHandle') {
       ctx.plan.emitOpeningEditRequest(e.hit.id, e.screen);
@@ -411,6 +424,13 @@ export class SelectEditTool implements Tool {
       this.gesture = { ...this.blankGesture('group', ''), objects: ctx.plan.selectionObjects() };
       return;
     }
+    if (t?.kind === 'dimension') {
+      const d = floor.dimensions[t.id];
+      if (!d) return;
+      this.gesture = { ...this.blankGesture('dimension', t.id), applied: d.offset };
+      ctx.plan.select({ kind: 'dimension', id: t.id });
+      return;
+    }
     if (t?.kind === 'axis' || t?.kind === 'axisEnd') {
       const x = ctx.doc.project.axes?.[t.id];
       if (!x) return;
@@ -491,7 +511,7 @@ export class SelectEditTool implements Tool {
   }
 
   /** A gesture with no entity-specific start state (box, group, axis). */
-  private blankGesture(kind: 'box' | 'group' | 'axis' | 'axisEnd', id: Id): Gesture {
+  private blankGesture(kind: 'box' | 'group' | 'axis' | 'axisEnd' | 'dimension', id: Id): Gesture {
     return {
       key: `plan-drag-${++this.gestureCount}`,
       kind,
@@ -530,6 +550,7 @@ export class SelectEditTool implements Tool {
     if (g.kind === 'box') this.stepBox(g, e.plan);
     else if (g.kind === 'group') this.stepGroup(g, e.plan, free);
     else if (g.kind === 'axis' || g.kind === 'axisEnd') this.stepAxis(g, e.plan, free);
+    else if (g.kind === 'dimension') this.stepDimension(g, e.plan, free);
     else if (g.kind === 'node') this.stepNode(g, e.plan, free);
     else if (g.kind === 'column') this.stepColumn(g, e.plan, free);
     else if (g.kind === 'stair') this.stepStair(g, e.plan, free);
@@ -654,6 +675,21 @@ export class SelectEditTool implements Tool {
     }
     const okMove = this.run(moveNode(g.id, r.point), g.key, true);
     ctx.showGuides(okMove ? r.guides : [], okMove ? r.marks : []);
+  }
+
+  /** Moves a dimension line across its measured points: `applied` holds the offset at the press. */
+  private stepDimension(g: Gesture, p: Vec2, free: boolean): void {
+    const ctx = this.ctx!;
+    const d = ctx.doc.floor.dimensions[g.id];
+    if (!d) return;
+    const n = leftNormal(sub(d.b, d.a));
+    const len = Math.hypot(n.x, n.y);
+    if (len === 0) return;
+    const shift = dot(sub(p, this.press!.plan), n) / len;
+    const offset = free
+      ? g.applied + shift
+      : snapScalar(g.applied + shift, ctx.plan.snapOptions.grid);
+    if (offset !== d.offset) this.run(setDimensionOffset(g.id, offset), g.key);
   }
 
   /** Moves the whole axis (its end a snapped, b following) or, from a bubble, one end. */

@@ -32,6 +32,7 @@ const emptyFloor = (): Floor => ({
   columns: {},
   stairs: {},
   roofs: {},
+  dimensions: {},
 });
 
 function codeOf(fn: () => void): string | undefined {

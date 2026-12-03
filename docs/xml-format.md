@@ -333,6 +333,25 @@ Non-blocking warnings (reported by `validateLayout`): `roof-invalid-outline`, `r
 The `Mount` type also lists `opening`; that is a preset mount used by `addOpening`, not a valid
 `<item mount>`.
 
+### `<dimension>`
+
+A manual aligned dimension on its floor, measuring the distance from `a` to `b`. Optional, any number.
+
+| Attribute | Type   | Required | Notes                                                                    |
+| --------- | ------ | -------- | ------------------------------------------------------------------------ |
+| `id`      | string | yes      | Unique within the floor.                                                 |
+| `a`, `b`  | point  | yes      | Ends `x,y`, finite numbers, at least 0.01 m apart.                       |
+| `offset`  | number | yes      | Distance (m) of the dimension line from a-b; positive is left of a -> b. |
+| `anode`   | id     | no       | End `a` follows this node of the floor.                                  |
+| `aaxes`   | ids    | no       | End `a` follows the crossing of these two axes (`"id id"`).              |
+| `bnode`   | id     | no       | As `anode`, for end `b`.                                                 |
+| `baxes`   | ids    | no       | As `aaxes`, for end `b`.                                                 |
+
+The stored coordinates are always written; the anchors only keep them in sync while editing. An end has at most
+one anchor. An anchor naming a node or axis that does not exist is dropped on load (the coordinates stay). A
+malformed point, a too short dimension, a bad offset or two anchors on one end is a parse error
+(`element: dimension`).
+
 ## Errors on read
 
 `projectFromXML` throws:

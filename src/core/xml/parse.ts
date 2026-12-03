@@ -1,4 +1,5 @@
 import { DEFAULT_SLAB_THICKNESS, FORMAT_VERSION, MIN_WALL_LENGTH } from '../constants';
+import { MIN_DIMENSION_LENGTH } from '../commands/dimensions';
 import { H3xParseError, H3xVersionError } from '../errors';
 import { createId } from '../ids';
 import { detectRooms } from '../rooms/detect';
@@ -13,6 +14,8 @@ import { signedArea } from '../geometry/polygon';
 import type {
   Column,
   Stair,
+  DimEnd,
+  Dimension,
   Floor,
   GridAxis,
   Id,
@@ -287,6 +290,46 @@ function parsePair(pair: string, element: string, attribute: string): Vec2 {
   return { x, y };
 }
 
+function parseDimension(e: Element): Dimension {
+  const id = req(e, 'id');
+  const bad = (message: string, attribute?: string): H3xParseError =>
+    new H3xParseError(`<dimension id="${id}">: ${message}`, {
+      element: 'dimension',
+      ...(attribute ? { attribute } : {}),
+    });
+  const end = (k: 'a' | 'b'): DimEnd => {
+    const p = parsePair(req(e, k), 'dimension', k);
+    const node = opt(e, `${k}node`);
+    const axes = opt(e, `${k}axes`)?.trim().split(/\s+/);
+    if (node !== undefined && axes) throw bad(`end ${k} has two anchors`, `${k}node`);
+    if (axes && axes.length !== 2) throw bad(`${k}axes needs two axis ids`, `${k}axes`);
+    return {
+      ...p,
+      ...(node !== undefined ? { node } : {}),
+      ...(axes ? { axes: [axes[0]!, axes[1]!] as [Id, Id] } : {}),
+    };
+  };
+  const a = end('a');
+  const b = end('b');
+  if (Math.hypot(b.x - a.x, b.y - a.y) < MIN_DIMENSION_LENGTH) {
+    throw bad(`shorter than ${MIN_DIMENSION_LENGTH} m`, 'b');
+  }
+  return { id, a, b, offset: num(e, 'offset') };
+}
+
+/** Drops dimension anchors naming a node or axis that does not exist (the coordinates stay). */
+function dropLostAnchors(floor: Floor, axes: Record<Id, GridAxis> | undefined): void {
+  const keep = (d: DimEnd): DimEnd => {
+    if (d.node !== undefined && !floor.nodes[d.node]) return { x: d.x, y: d.y };
+    if (d.axes && !(axes?.[d.axes[0]] && axes[d.axes[1]])) return { x: d.x, y: d.y };
+    return d;
+  };
+  for (const d of Object.values(floor.dimensions)) {
+    d.a = keep(d.a);
+    d.b = keep(d.b);
+  }
+}
+
 function parseAxes(els: Element[]): Record<Id, GridAxis> | undefined {
   if (els.length === 0) return undefined;
   const out: Record<Id, GridAxis> = {};
@@ -339,6 +382,7 @@ function parseFloor(fe: Element): Floor {
     columns: {},
     stairs: {},
     roofs: {},
+    dimensions: {},
   };
   if (floor.slabThickness <= 0) {
     throw new H3xParseError(
@@ -447,6 +491,9 @@ function parseFloor(fe: Element): Floor {
       case 'roof':
         add(floor.roofs, parseRoof(e), 'roof');
         break;
+      case 'dimension':
+        add(floor.dimensions, parseDimension(e), 'dimension');
+        break;
       default:
         break; // unknown elements are ignored
     }
@@ -548,6 +595,7 @@ export function projectFromXML(xml: string): Project {
   }
   const site = siteEls[0] ? parseSite(siteEls[0]) : undefined;
   const axes = parseAxes(children(root, 'axis'));
+  for (const f of floors) dropLostAnchors(f, axes);
   return {
     version,
     unit: 'm',

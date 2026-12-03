@@ -20,7 +20,13 @@ export {
 } from './snap';
 export { itemFootprint, junctionPolygons, roomLabel, wallOutline } from './shapes';
 export { paintOpening } from './openings';
-export { dimensionLabel, wallsShowingDimensions } from './dimensions';
+export {
+  dimensionLabel,
+  manualDimensionShape,
+  wallsShowingDimensions,
+  type ManualDimensionShape,
+} from './dimensions';
+export { dimensionChains, type ChainRow, type ChainSide } from './chains';
 export { hitTest, type HitScene, type HitTarget, type OpeningEditHits } from './hit';
 export { pickAnchor } from './anchor';
 export type { StairLabels } from './stairs';
@@ -41,6 +47,7 @@ export { DrawWallTool, type DrawWallToolOptions, type WallReference } from './to
 export { DrawSiteTool } from './tools/DrawSiteTool';
 export { ColumnTool, type ColumnToolOptions } from './tools/ColumnTool';
 export { AxisTool, nextAxisNumber } from './tools/AxisTool';
+export { DimensionTool, endFromSnap } from './tools/DimensionTool';
 export { RoofTool, type RoofToolOptions } from './tools/RoofTool';
 export { StairTool, type StairToolOptions } from './tools/StairTool';
 export { OpeningTool, type OpeningToolOptions } from './tools/OpeningTool';
