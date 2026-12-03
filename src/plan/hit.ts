@@ -210,7 +210,11 @@ export function hitTest(scene: HitScene, s: ScreenPoint): HitTarget {
     }
   }
 
-  for (const item of Object.values(floor.items)) {
+  // Topmost first (drawn last), and a covering (a rug) only where nothing stands on it.
+  const items = Object.values(floor.items).reverse();
+  const covering = (it: (typeof items)[number]): boolean =>
+    scene.presets?.(it.preset)?.layer === 'covering';
+  for (const item of [...items.filter((it) => !covering(it)), ...items.filter(covering)]) {
     const fp = itemFootprint(item, floor, scene.presets);
     if (fp && pointInPolygon(p, fp)) return { kind: 'item', id: item.id };
   }

@@ -5,6 +5,7 @@ import {
   addAxis,
   addDimension,
   addImage,
+  addItem,
   addLevelMark,
   type Project,
   type Vec2,
@@ -76,5 +77,32 @@ describe('hit order', () => {
     click(plan, { x: 2, y: 2 });
     expect(plan.selection).toEqual({ kind: 'image', id: 'im' });
     expect(hit(plan, { x: 2, y: 2 })).toEqual({ kind: 'image', id: 'im' });
+  });
+});
+
+describe('item hit order', () => {
+  it('a piece of furniture beats the rug under it, whichever was added first', () => {
+    for (const rugFirst of [true, false]) {
+      const { plan, doc } = planOf();
+      const rug = addItem({ mount: 'floor', preset: 'rug-01', x: 2, y: 2, rotation: 0 });
+      const sofa = addItem({ mount: 'floor', preset: 'sofa-3s-01', x: 2, y: 2, rotation: 0 });
+      for (const c of rugFirst ? [rug, sofa] : [sofa, rug]) doc.execute(c);
+      expect(hit(plan, { x: 2, y: 2 })).toEqual({ kind: 'item', id: sofa.createdId });
+      expect(hit(plan, { x: 2.95, y: 2.7 })).toEqual({ kind: 'item', id: rug.createdId });
+    }
+  });
+});
+
+describe('item draw order', () => {
+  it('a rug added after a sofa is drawn under it', () => {
+    const { plan, doc } = planOf();
+    const sofa = addItem({ mount: 'floor', preset: 'sofa-3s-01', x: 2, y: 2, rotation: 0 });
+    const rug = addItem({ mount: 'floor', preset: 'rug-01', x: 2, y: 2, rotation: 0 });
+    doc.execute(sofa);
+    doc.execute(rug);
+    const order = Array.from(plan.svg.querySelectorAll('[data-h3x-kind="item"]')).map((g) =>
+      g.getAttribute('data-h3x-id'),
+    );
+    expect(order.indexOf(rug.createdId)).toBeLessThan(order.indexOf(sofa.createdId));
   });
 });

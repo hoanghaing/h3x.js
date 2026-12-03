@@ -87,7 +87,12 @@ export function syncEntity(kind: PlanKind, id: Id, dom: PlanDom, ctx: RenderCont
   if (!g) {
     g = createEntityElement(kind, id, dom.prefix);
     els.set(id, g);
-    dom.layers[LAYER_OF[kind]].appendChild(g);
+    const layer = dom.layers[LAYER_OF[kind]];
+    // Coverings (rugs) go under everything else on the items layer.
+    const covering =
+      kind === 'item' && ctx.presets?.((entity as { preset: string }).preset)?.layer === 'covering';
+    if (covering) layer.prepend(g);
+    else layer.appendChild(g);
   }
   updateEntityElement(g, { kind, entity } as KindEntity, ctx);
 }
