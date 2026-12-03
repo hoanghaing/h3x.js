@@ -3,6 +3,7 @@ import {
   ITEM_PRESETS,
   createPresetResolver,
   itemFootprint,
+  itemBox,
   itemSolids,
   type Floor,
   type Item,
@@ -192,5 +193,59 @@ describe('itemSolids', () => {
       );
       for (const s of ss) expect(Number.isFinite(s.w + s.d + s.z0 + s.z1)).toBe(true);
     }
+  });
+});
+
+describe('itemBox', () => {
+  const near = (a: Vec2, b: Vec2) => {
+    expect(a.x).toBeCloseTo(b.x, 9);
+    expect(a.y).toBeCloseTo(b.y, 9);
+  };
+
+  it('gives a floor item its box and front (+y at rotation 0, turned with it)', () => {
+    const f = floorOf();
+    const item = { id: 'i', mount: 'floor', preset: 'sofa-3s-01', x: 2, y: 2, rotation: 0 } as Item;
+    const b = itemBox(item, f, presets)!;
+    const fp = presets('sofa-3s-01')!.footprint;
+    [b.w, b.d, b.z0, b.z1].forEach((n, i) => expect(n).toBeCloseTo([fp.w, fp.d, 0, fp.h][i]!, 9));
+    near(b.centre, { x: 2, y: 2 });
+    near(b.front, { x: 0, y: 1 });
+    near(itemBox({ ...item, rotation: Math.PI / 2 } as Item, f, presets)!.front, { x: -1, y: 0 });
+  });
+
+  it('faces a wall item away from its wall on either side', () => {
+    const f = floorOf();
+    for (const [side, y] of [
+      ['left', 1],
+      ['right', -1],
+    ] as const) {
+      const item = {
+        id: 'i',
+        mount: 'wall',
+        preset: 'outlet-01',
+        wall: 'w1',
+        side,
+        offset: 2,
+        elevation: 0.3,
+      } as Item;
+      const b = itemBox(item, f, presets)!;
+      near(b.front, { x: 0, y });
+      expect(b.z0).toBe(0.3);
+    }
+  });
+
+  it('hangs a ceiling item from the ceiling and is undefined for unknown presets', () => {
+    const f = floorOf();
+    const item = {
+      id: 'i',
+      mount: 'ceiling',
+      preset: 'light-ceiling-01',
+      x: 2,
+      y: 2,
+      rotation: 0,
+    } as Item;
+    const b = itemBox(item, f, presets)!;
+    expect(b.z1).toBeCloseTo(f.wallHeight, 9);
+    expect(itemBox({ ...item, preset: 'nope' } as Item, f, presets)).toBeUndefined();
   });
 });

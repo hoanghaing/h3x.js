@@ -215,21 +215,54 @@ function parts(symbol: ItemSymbol | undefined, w: number, d: number, h: number):
  * on the floor, wall items start at their elevation, ceiling items hang from the wall height.
  * A preset without a symbol gives one box; an unresolved preset or wall gives none.
  */
-export function itemSolids(item: Item, floor: Floor, presets: PresetResolver): ItemSolid[] {
+/**
+ * The box an item fills: plan centre, width along its turned x, depth from back to front, the
+ * unit plan direction its front faces (away from the wall for wall items) and its heights above
+ * the floor level. Undefined when the preset or wall does not resolve or a size is not above 0.
+ */
+export interface ItemBox {
+  centre: Vec2;
+  w: number;
+  d: number;
+  front: Vec2;
+  z0: number;
+  z1: number;
+}
+
+export function itemBox(item: Item, floor: Floor, presets: PresetResolver): ItemBox | undefined {
+  return frameOf(item, floor, presets)?.box;
+}
+
+function frameOf(item: Item, floor: Floor, presets: PresetResolver) {
   const info = presets(item.preset);
-  if (!info) return [];
+  if (!info) return undefined;
   const fp = itemFootprint(item, floor, presets);
-  if (!fp) return [];
-  const [p0, p1, , p3] = fp as [Vec2, Vec2, Vec2, Vec2];
+  if (!fp) return undefined;
+  const [p0, p1, p2, p3] = fp as [Vec2, Vec2, Vec2, Vec2];
   const w = Math.hypot(p1.x - p0.x, p1.y - p0.y);
   const d = Math.hypot(p3.x - p0.x, p3.y - p0.y);
   const h = info.footprint.h;
-  if (!(w > 0 && d > 0 && h > 0)) return [];
+  if (!(w > 0 && d > 0 && h > 0)) return undefined;
   const u = { x: (p1.x - p0.x) / w, y: (p1.y - p0.y) / w };
   const v = { x: (p3.x - p0.x) / d, y: (p3.y - p0.y) / d };
-  const rotation = Math.atan2(u.y, u.x);
   const base =
     item.mount === 'wall' ? item.elevation : item.mount === 'ceiling' ? floor.wallHeight - h : 0;
+  const box: ItemBox = {
+    centre: { x: (p0.x + p2.x) / 2, y: (p0.y + p2.y) / 2 },
+    w,
+    d,
+    front: v,
+    z0: base,
+    z1: base + h,
+  };
+  return { info, p0, u, v, w, d, h, base, box };
+}
+
+export function itemSolids(item: Item, floor: Floor, presets: PresetResolver): ItemSolid[] {
+  const frame = frameOf(item, floor, presets);
+  if (!frame) return [];
+  const { info, p0, u, v, w, d, h, base } = frame;
+  const rotation = Math.atan2(u.y, u.x);
   const tidy = (n: number): number => Math.round(n * 1e9) / 1e9;
   return parts(info.symbol, w, d, h)
     .filter((p) => p.x1 > p.x0 && p.y1 > p.y0 && p.z1 > p.z0)
