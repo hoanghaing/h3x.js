@@ -83,9 +83,11 @@ describe('floor item placement', () => {
 
   it('unknown preset / no resolver', () => {
     const doc = mk(false);
-    expect(() => doc.execute(sofa(2, 2))).toThrow(H3xValidationError);
+    expect(() =>
+      doc.execute(addItem({ mount: 'floor', preset: 'no-such-preset', x: 2, y: 2, rotation: 0 })),
+    ).toThrow(H3xValidationError);
     try {
-      doc.execute(sofa(2, 2));
+      doc.execute(addItem({ mount: 'floor', preset: 'no-such-preset', x: 2, y: 2, rotation: 0 }));
     } catch (e) {
       expect((e as H3xValidationError).issues[0]!.code).toBe('unknown-preset');
     }

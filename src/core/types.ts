@@ -277,10 +277,28 @@ export interface Project {
   /** Axis grid shared by every floor. */
   axes?: Record<Id, GridAxis>;
 }
+/** The 2D symbol an item preset is drawn with (true scale, fitted to its footprint). */
+export type ItemSymbol =
+  | 'outlet'
+  | 'switch'
+  | 'light'
+  | 'basin'
+  | 'table'
+  | 'chair'
+  | 'sofa'
+  | 'bed'
+  | 'wardrobe'
+  | 'counter'
+  | 'wc'
+  | 'rug';
 export interface PresetInfo {
   mount: Mount;
   footprint: Footprint;
+  /** Item presets: the plan symbol; without one only the outline is drawn. */
+  symbol?: ItemSymbol;
   layer?: 'covering';
+  /** Wall item presets: the default height (m) of the item's bottom above the floor. */
+  elevation?: number;
   sill?: number;
   /** Initial type and parameters of an opening preset. */
   opening?: Partial<Pick<Opening, 'type' | OpeningParam>>;

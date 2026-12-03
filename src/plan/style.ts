@@ -95,6 +95,8 @@ ${p} .${prefix}-axis text { fill: #292524; font-size: 10px; text-anchor: middle;
 ${p} .${prefix}-axis.${prefix}-selected path { stroke: #2563eb; }
 ${p} .${prefix}-site polygon { fill: none; stroke: #78716c; stroke-width: 1.5; stroke-dasharray: 8 4; }
 ${p} .${prefix}-item polygon { fill: none; stroke: #78716c; stroke-width: 1; }
+${p} .${prefix}-item path { fill: none; stroke: #78716c; stroke-width: 0.75; }
+${p} .${prefix}-item.${prefix}-selected polygon, ${p} .${prefix}-item.${prefix}-selected path { stroke: #2563eb; }
 ${p} .${prefix}-dimension path { fill: none; stroke: #2563eb; stroke-width: 1; }
 ${p} .${prefix}-dimension text { fill: #1d4ed8; font-size: ${DIMENSION_FONT_PX}px; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: #fafaf9; stroke-width: 3px; }
 ${p} .${prefix}-node circle { fill: #fff; stroke: #2563eb; stroke-width: 1.5; opacity: 0; }

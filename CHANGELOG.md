@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+Item catalog.
+
+- Core: built-in item presets (`ITEM_PRESETS`: outlet, switch, basin, ceiling light, dining
+  table, chair, 3-seat sofa, double and single bed, wardrobe, kitchen counter, WC, rug), resolved
+  after the host's presets and the opening presets. `PresetInfo` gains `symbol` (the plan symbol)
+  and `elevation` (default height of a wall item).
+- Plan: items draw their preset's symbol fitted to the footprint (`itemSymbolPaths`,
+  `itemFrame`); wall items face away from their wall.
+- Plan: `ItemTool({ preset, rotation?, elevation? })` places floor, ceiling and wall items with a
+  ghost (red where invalid); **Space** turns floor and ceiling items by 90°.
+- Plan: the select tool drags a single item (wall items slide along their wall), **Space** turns
+  a selected floor / ceiling item and the arrow keys nudge it.
+
 Quantities.
 
 - Core: `floorQuantities(floor)` and `projectQuantities(project)` measure walls (length, gross,

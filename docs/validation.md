@@ -131,7 +131,7 @@ produce one.
 | Code                | Where                                                                                                                                                                   |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `roof-no-room`      | `RoofTool` in follow mode: the click was outside every room of the active floor. It is reported through the plan's `issues` event as a rejected edit; nothing is added. |
-| `placement-no-host` | `OpeningTool`: no wall within reach of the click (ids empty). Reported as a rejected edit; nothing is added.                                                            |
+| `placement-no-host` | `OpeningTool` / `ItemTool` (wall items): no wall within reach of the click (ids empty). Reported as a rejected edit; nothing is added.                                  |
 
 ## Writing a validator
 

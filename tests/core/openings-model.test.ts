@@ -311,7 +311,8 @@ describe('built-in presets', () => {
     const r = createPresetResolver(() => undefined);
     expect(r('window-01')).toBeDefined();
     expect(r('toString')).toBeUndefined();
-    expect(createPresetResolver()('sofa-3s-01')).toBeUndefined();
+    expect(createPresetResolver()('sofa-3s-01')!.mount).toBe('floor'); // built-in item preset
+    expect(createPresetResolver()('no-such-preset')).toBeUndefined();
   });
 });
 
