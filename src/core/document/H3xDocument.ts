@@ -13,7 +13,15 @@ import { placementValidator, validatePlacements } from '../validate/placement';
 import { createPresetResolver } from '../openings/presets';
 import { normalizeOpening, type RawOpening } from '../openings/normalize';
 import { validateOpeningParams } from '../openings/params';
-import type { Floor, Id, Issue, PresetResolver, Project } from '../types';
+import type {
+  Floor,
+  Id,
+  Issue,
+  PresetInfo,
+  PresetResolver,
+  Project,
+  ProjectPreset,
+} from '../types';
 import { projectFromXML } from '../xml/parse';
 import { projectToXML } from '../xml/serialize';
 import { applyChanges, isProjectLevel, mergeChanges, swapChange } from './changes';
@@ -79,7 +87,19 @@ export class H3xDocument {
     this._project = project;
     // normalizeFloors guarantees a level-0 floor.
     this._activeFloorId = (project.floors.find((f) => f.level === 0) ?? project.floors[0]!).id;
-    this.presets = createPresetResolver(presets);
+    // Project presets are read live, so undo, redo and loading apply at once.
+    this.presets = createPresetResolver((id) => {
+      const host = presets?.(id);
+      if (host) return host;
+      const own = Object.hasOwn(this._project.presets ?? {}, id)
+        ? this._project.presets![id]
+        : undefined;
+      if (!own) return undefined;
+      const info: Partial<ProjectPreset> = structuredClone(own);
+      delete info.id;
+      delete info.name;
+      return info as PresetInfo;
+    });
     this.validators.push(lockValidator, layoutValidator, placementValidator);
   }
 

@@ -1,4 +1,5 @@
 import type {
+  Asset,
   Column,
   Dimension,
   EntityKind,
@@ -10,6 +11,7 @@ import type {
   Item,
   LevelMark,
   ProjectMeta,
+  ProjectPreset,
   TextNote,
   Opening,
   PlanNode,
@@ -24,7 +26,7 @@ import type {
 
 /** Kinds stored on the project rather than on a floor; their changes carry no `floorId`. */
 export const isProjectLevel = (kind: EntityKind): boolean =>
-  kind === 'site' || kind === 'axis' || kind === 'meta';
+  kind === 'site' || kind === 'axis' || kind === 'meta' || kind === 'preset' || kind === 'asset';
 
 interface EntityByKind {
   node: PlanNode;
@@ -42,6 +44,8 @@ interface EntityByKind {
   meta: ProjectMeta;
   site: Site;
   axis: GridAxis;
+  preset: ProjectPreset;
+  asset: Asset;
   floor: FloorProps;
 }
 
@@ -140,6 +144,15 @@ function put(project: Project, c: EntityChange, snap: EntityChange['after']): vo
     else axes[c.id] = structuredClone(snap) as GridAxis;
     if (Object.keys(axes).length > 0) project.axes = axes;
     else delete project.axes;
+    return;
+  }
+  if (c.kind === 'preset' || c.kind === 'asset') {
+    const key = c.kind === 'preset' ? 'presets' : 'assets';
+    const rec: Record<Id, unknown> = { ...project[key] };
+    if (snap === null) delete rec[c.id];
+    else rec[c.id] = structuredClone(snap);
+    if (Object.keys(rec).length > 0) (project as unknown as Record<string, unknown>)[key] = rec;
+    else delete project[key];
     return;
   }
   if (c.kind === 'floor') {

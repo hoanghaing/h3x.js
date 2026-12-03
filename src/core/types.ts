@@ -276,7 +276,32 @@ export interface Project {
   site?: Site;
   /** Axis grid shared by every floor. */
   axes?: Record<Id, GridAxis>;
+  /** Item presets saved with the project (uploaded by users), resolved after the host's. */
+  presets?: Record<Id, ProjectPreset>;
+  /** Files embedded in the project (`asset:<id>` references). */
+  assets?: Record<Id, Asset>;
 }
+/** A file a preset uses: `asset:<id>` for a file embedded in the project, otherwise a URL. */
+export type AssetRef = string;
+/** A file embedded in the project: `data` is a base64 `data:` URL of `mime`. */
+export interface Asset {
+  id: Id;
+  /** `image/svg+xml` or `model/gltf-binary`. */
+  mime: string;
+  data: string;
+  name?: string;
+}
+/** The files an item preset is drawn with instead of its built-in drawing. */
+export interface PresetAssets {
+  /** Plan symbol (SVG), top view, the item's front at the bottom of the image. */
+  symbol?: AssetRef;
+  /** 3D model (GLB). */
+  model?: AssetRef;
+  /** `'stretch'` (default) scales each axis to the footprint; `'uniform'` keeps proportions. */
+  fit?: 'stretch' | 'uniform';
+}
+/** An item preset stored in the project. */
+export type ProjectPreset = PresetInfo & { id: Id; name?: string };
 /** The 2D symbol an item preset is drawn with (true scale, fitted to its footprint). */
 export type ItemSymbol =
   | 'outlet'
@@ -296,6 +321,8 @@ export interface PresetInfo {
   footprint: Footprint;
   /** Item presets: the plan symbol; without one only the outline is drawn. */
   symbol?: ItemSymbol;
+  /** Item presets: SVG / GLB files drawn instead of the built-in drawing. */
+  assets?: PresetAssets;
   layer?: 'covering';
   /** Wall item presets: the default height (m) of the item's bottom above the floor. */
   elevation?: number;
@@ -320,6 +347,8 @@ export type EntityKind =
   | 'site'
   | 'axis'
   | 'meta'
+  | 'preset'
+  | 'asset'
   | 'floor';
 export interface Issue {
   code: string;

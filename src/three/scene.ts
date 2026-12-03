@@ -189,7 +189,10 @@ export class H3xScene {
     let site = false;
     for (const c of e.changes) {
       if (c.kind === 'site') site = true;
-      else if (FLOOR_GEOMETRY_KINDS.has(c.kind) && c.floorId !== undefined) {
+      // A preset or its files change how every item using it is drawn, on any floor.
+      else if (c.kind === 'preset' || c.kind === 'asset') {
+        for (const f of this.doc.project.floors) touched.add(f.id);
+      } else if (FLOOR_GEOMETRY_KINDS.has(c.kind) && c.floorId !== undefined) {
         touched.add(c.floorId);
         // a stair cuts the floor above; a storey change alters the rise of the stairs below
         const above = this.doc.floorAbove(c.floorId);
