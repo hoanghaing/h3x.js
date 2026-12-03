@@ -1032,7 +1032,8 @@ export class H3xPlan {
       // Level marks without a value show the floor elevation.
       for (const id of this.dom.elements.levelMark.keys()) this.syncEntity('levelMark', id);
     }
-    if (own.length === 0) {
+    // Nothing drawn per floor changed (e.g. only the project north): no joins to recompute.
+    if (own.every((c) => c.kind === 'meta')) {
       this.refreshMarks();
       return;
     }

@@ -734,7 +734,12 @@ export class SelectEditTool implements Tool {
   /** Moves a level mark or a text note by the drag, its point snapped like a drawn point. */
   private stepAnnotation(g: Gesture, p: Vec2, free: boolean): void {
     const ctx = this.ctx!;
-    const r = ctx.snapDraw(add(g.start, sub(p, this.press!.plan)), undefined, free);
+    // Images are aligned by eye: they never snap.
+    const r = ctx.snapDraw(
+      add(g.start, sub(p, this.press!.plan)),
+      undefined,
+      free || g.kind === 'image',
+    );
     const at = { x: r.point.x, y: r.point.y };
     const cmd =
       g.kind === 'levelMark'

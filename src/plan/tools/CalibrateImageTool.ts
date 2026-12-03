@@ -17,7 +17,7 @@ export interface CalibrateImageToolOptions {
 
 /**
  * Scale calibration of a reference image: click two points of a known distance on it (the topmost
- * image, locked or not, under the first click). Points snap like drawn points unless Alt is held.
+ * image, locked or not, under the first click, else the selected image). Points snap like drawn points unless Alt is held.
  * Escape drops the first point.
  */
 export class CalibrateImageTool implements Tool {
@@ -47,9 +47,13 @@ export class CalibrateImageTool implements Tool {
     if (!ctx || e.native.button !== 0) return false;
     const p = this.point(e);
     if (!this.first) {
+      // The image under the clicked (not the snapped) point, else the selected image.
       const images = Object.values(ctx.doc.floor.images);
-      const under = [...images].reverse().find((im) => imageHit(im, p));
-      if (under) this.first = { imageId: under.id, p };
+      const under = [...images].reverse().find((im) => imageHit(im, e.plan));
+      const sel = ctx.plan.selection;
+      const id =
+        under?.id ?? (sel?.kind === 'image' && ctx.doc.floor.images[sel.id] ? sel.id : undefined);
+      if (id) this.first = { imageId: id, p };
       return true;
     }
     const { imageId, p: p1 } = this.first;
