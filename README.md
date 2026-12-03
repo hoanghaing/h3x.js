@@ -616,6 +616,9 @@ both views.
     column (`removeColumn`) or site outline (`setSite(null)`);
   - **Shift** + drag a wall pushes / pulls it (`pushPullWall`), growing a bump-out or recess;
   - drag a column to move it (`moveColumn`);
+  - drag an item to move it (`moveItem`): floor and ceiling items follow the snapped pointer,
+    wall items slide along their wall within its usable range; an invalid spot leaves it at the
+    last valid one. **Space** turns a selected floor / ceiling item by 90°, arrow keys nudge it;
   - drag a door or window along its wall or onto another wall within reach (same snaps as
     `OpeningTool`, **Alt** for none); drag a jamb handle to resize it (the other jamb stays; it
     snaps to the clear-distance end and to a 5 cm width). An invalid spot leaves the opening at
@@ -662,6 +665,13 @@ both views.
     wall in reach (`placement-no-host`) nothing is added and the reason is flashed. The side of
     the wall the pointer is on is the side it opens to; **Space** cycles hinge / swing, **Alt**
     turns snapping off, **Esc** clears the ghost. `setOptions({ preset })` switches the preset.
+  - `new ItemTool({ preset, rotation?, elevation? })`: places furniture and fixtures from an item
+    preset (`ITEM_PRESETS` or the host's). Floor and ceiling items follow the snapped pointer and
+    **Space** turns them by 90°; wall items stand against the face of the nearest wall in reach,
+    on the pointer's side, kept in the wall's usable range, at `elevation` (default the preset's).
+    The ghost shows the item's symbol, red where it would be rejected; a click places it
+    (`addItem`, one undo step) and selects it. **Alt** turns snapping off, **Esc** clears the
+    ghost; `setOptions({ preset?, rotation?, elevation? })` switches it.
 
   `DrawWallTool` fires `segmentLengthRequest` (`{ from, direction, length }`) whenever a new
   segment starts. The editor shows its own input, then calls
