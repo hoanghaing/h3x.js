@@ -1,7 +1,18 @@
 import { FORMAT_VERSION, XML_DECIMALS } from '../constants';
 import { H3xValidationError } from '../errors';
 import { formatRoofEdge } from '../roofs/edges';
-import type { Column, Floor, GridAxis, Item, Project, Roof, Site, Stair, Vec2 } from '../types';
+import type {
+  Column,
+  Dimension,
+  Floor,
+  GridAxis,
+  Item,
+  Project,
+  Roof,
+  Site,
+  Stair,
+  Vec2,
+} from '../types';
 
 export function fmt(n: number): string {
   const v = Number(n.toFixed(XML_DECIMALS));
@@ -146,6 +157,19 @@ function roofEl(r: Roof, f: Floor): string {
 
 const pair = (p: Vec2): string => `${fmt(p.x)},${fmt(p.y)}`;
 
+function dimensionEl(d: Dimension): string {
+  return el('dimension', [
+    ['id', d.id],
+    ['a', pair(d.a)],
+    ['b', pair(d.b)],
+    ['offset', d.offset],
+    ['anode', d.a.node],
+    ['aaxes', d.a.axes?.join(' ')],
+    ['bnode', d.b.node],
+    ['baxes', d.b.axes?.join(' ')],
+  ]);
+}
+
 function axisEl(x: GridAxis): string {
   for (const v of [x.a.x, x.a.y, x.b.x, x.b.y]) {
     if (!Number.isFinite(v)) {
@@ -232,6 +256,7 @@ function floorEl(f: Floor): string {
     ...byId(f.columns).map(columnEl),
     ...byId(f.stairs).map(stairEl),
     ...byId(f.roofs).map((r) => roofEl(r, f)),
+    ...byId(f.dimensions).map(dimensionEl),
   ];
   return el(
     'floor',
