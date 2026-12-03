@@ -20,6 +20,7 @@ export {
 } from './snap';
 export { itemFootprint, junctionPolygons, roomLabel, wallOutline } from './shapes';
 export { paintOpening } from './openings';
+export { itemFrame, itemSymbolPaths } from './items';
 export {
   dimensionLabel,
   manualDimensionShape,

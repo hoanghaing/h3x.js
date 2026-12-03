@@ -27,6 +27,7 @@ import {
   openingShape,
   type OpeningShape,
 } from './openings';
+import { itemFrame, itemSymbolPaths } from './items';
 import { columnShape, itemFootprint, roomLabel, roomPath, wallOutline } from './shapes';
 import { roofOwnShapes } from './roofs';
 import { manualDimensionShape } from './dimensions';
@@ -141,9 +142,11 @@ export function createEntityElement(kind: PlanKind, id: Id, prefix: string): SVG
       g.append(svgEl('circle', { r: String(NODE_RADIUS_PX), ...NON_SCALING }));
       break;
     case 'wall':
-    case 'item':
     case 'site':
       g.append(svgEl('polygon', NON_SCALING));
+      break;
+    case 'item':
+      g.append(svgEl('polygon', NON_SCALING), svgEl('path', NON_SCALING));
       break;
     case 'column':
       g.append(svgEl('circle', NON_SCALING), svgEl('polygon', NON_SCALING));
@@ -222,7 +225,17 @@ export function updateEntityElement(g: SVGGElement, e: KindEntity, ctx: RenderCo
     }
     case 'item': {
       const fp = itemFootprint(e.entity, ctx.floor, ctx.presets);
-      return setAttr(first, 'points', fp ? pointsAttr(fp) : '');
+      setAttr(first, 'points', fp ? pointsAttr(fp) : '');
+      const symbol = g.children[1];
+      if (!symbol) return;
+      if (!fp) return setAttr(symbol, 'd', '');
+      const frame = itemFrame(fp);
+      setAttr(symbol, 'transform', frame.transform);
+      return setAttr(
+        symbol,
+        'd',
+        itemSymbolPaths(ctx.presets?.(e.entity.preset)?.symbol, frame.w, frame.d),
+      );
     }
     case 'column': {
       const shape = columnShape(e.entity);
