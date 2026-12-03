@@ -27,6 +27,7 @@ export {
   type ManualDimensionShape,
 } from './dimensions';
 export { dimensionChains, type ChainRow, type ChainSide } from './chains';
+export { scaleBarStep } from './decorations';
 export { hitTest, type HitScene, type HitTarget, type OpeningEditHits } from './hit';
 export { pickAnchor } from './anchor';
 export type { StairLabels } from './stairs';

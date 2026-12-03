@@ -64,6 +64,7 @@ import {
 } from './render';
 import { screenSpaceTransform } from './svg';
 import { dimensionChains, renderChains } from './chains';
+import { createHatchPattern, hatchTransform, renderDecorations } from './decorations';
 import type { DimensionState } from './dimensions';
 import {
   renderDropTarget,
@@ -211,6 +212,11 @@ export class H3xPlan {
   /** Which dimensions show; editing state is supplied here by later tools. */
   private readonly dimensionState: DimensionState = { selection: null, draggingNode: null };
   private chainLayer: SVGGElement | null = null;
+  private readonly hatch: SVGPatternElement;
+  private readonly decorations: SVGGElement;
+  private northArrow = false;
+  private scaleBar = false;
+  private _wallStyle: 'solid' | 'hatch' = 'solid';
   private joins: Joins = { corners: {}, junctions: {}, risers: {} };
   private _view: View;
   private readonly unsubscribe: () => void;
@@ -275,7 +281,11 @@ export class H3xPlan {
     const style = svgEl('style');
     style.textContent = DEFAULT_CSS(this.prefix);
     this.root = svgEl('g');
-    this.svg.append(style, this.root);
+    this.hatch = createHatchPattern(this.prefix);
+    const defs = svgEl('defs');
+    defs.append(this.hatch);
+    this.decorations = svgEl('g', { class: `${this.prefix}-decorations` });
+    this.svg.append(style, defs, this.root, this.decorations);
     for (const name of LAYERS) {
       const layer = svgEl('g', { class: `${this.prefix}-layer-${name}` });
       this.dom.layers[name] = layer;
@@ -972,6 +982,7 @@ export class H3xPlan {
       this.refreshUnderlay(); // stair labels below
     }
     this.refreshDimensions();
+    this.refreshDecorations();
     this.refreshRoofHandles();
     this.refreshOpeningEdit();
     if (this.preview) renderPreview(this.dom.layers.overlay, next, this.prefix, this.preview);
@@ -989,6 +1000,7 @@ export class H3xPlan {
     if (!this.doc.floorById(active)) return;
     const below = this.doc.floorBelow(active)?.id;
     const own = e.changes.filter((c) => isProjectLevel(c.kind) || floorOf(c) === active);
+    if (e.changes.some((c) => c.kind === 'meta')) this.refreshDecorations();
     if (e.reason === 'load' || own.length > FULL_RECONCILE_THRESHOLD) {
       this.reconcileAll();
       this.refreshUnderlay();
@@ -1182,6 +1194,45 @@ export class H3xPlan {
       el: (tag, attrs) => svgEl(tag, attrs),
       textTransform: (p, angle) => screenSpaceTransform(this._view, p, angle),
     });
+  }
+
+  private refreshDecorations(): void {
+    setAttr(this.hatch, 'patternTransform', hatchTransform(this._view));
+    renderDecorations(
+      this.decorations,
+      this._view,
+      {
+        north: this.northArrow ? (this.doc.project.meta.north ?? 0) : null,
+        scaleBar: this.scaleBar,
+      },
+      this.prefix,
+    );
+  }
+
+  /** Shows or hides the north arrow (top right, turned by the project north). */
+  setNorthArrow(on: boolean): void {
+    if (this.disposed) return;
+    this.northArrow = on;
+    this.refreshDecorations();
+  }
+
+  /** Shows or hides the scale bar (bottom left; its step follows the zoom). */
+  setScaleBar(on: boolean): void {
+    if (this.disposed) return;
+    this.scaleBar = on;
+    this.refreshDecorations();
+  }
+
+  get wallStyle(): 'solid' | 'hatch' {
+    return this._wallStyle;
+  }
+
+  /** 'hatch' draws walls with a 45° hatch and columns solid dark; 'solid' (default) fills walls. */
+  setWallStyle(style: 'solid' | 'hatch'): void {
+    if (this.disposed) return;
+    this._wallStyle = style;
+    this.svg.classList.toggle(`${this.prefix}-hatch`, style === 'hatch');
+    this.refreshDecorations();
   }
 
   /** Whether the exterior dimension chains (walls and openings, axes, overall) are drawn. */
