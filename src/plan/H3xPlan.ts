@@ -320,6 +320,13 @@ export class H3xPlan {
           ...(o?.structure === false ? { structure: false } : {}),
           ...(o?.exclude ? { exclude: o.exclude } : {}),
           ...(doc.project.site && o?.site !== false ? { site: doc.project.site.points } : {}),
+          ...(doc.project.axes && o?.axes !== false
+            ? {
+                axes: Object.values(doc.project.axes).filter(
+                  (x) => !Array.isArray(o?.axes) || !o.axes.includes(x.id),
+                ),
+              }
+            : {}),
           ...(o?.ortho ? { ortho: true } : {}),
         });
       },

@@ -665,11 +665,11 @@ export class SelectEditTool implements Tool {
     let b: Vec2;
     let r;
     if (g.axisEnd) {
-      r = ctx.snapDraw(add(x0[g.axisEnd], delta), undefined, free);
+      r = ctx.snapDraw(add(x0[g.axisEnd], delta), undefined, free, undefined, { axes: [g.id] });
       a = g.axisEnd === 'a' ? r.point : x0.a;
       b = g.axisEnd === 'b' ? r.point : x0.b;
     } else {
-      r = ctx.snapDraw(add(x0.a, delta), undefined, free);
+      r = ctx.snapDraw(add(x0.a, delta), undefined, free, undefined, { axes: [g.id] });
       a = r.point;
       b = add(x0.b, sub(r.point, x0.a));
     }

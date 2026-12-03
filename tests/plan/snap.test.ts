@@ -302,3 +302,43 @@ describe('snapDraw midpoint, perpendicular, extension and ortho', () => {
     expect(r.marks?.[0]).toMatchObject({ kind: 'ray', from });
   });
 });
+
+describe('snapDraw to axes', () => {
+  const axes = [
+    { id: 'x1', a: { x: 10, y: -1 }, b: { x: 10, y: 9 } },
+    { id: 'xA', a: { x: 8, y: 2 }, b: { x: 15, y: 2 } },
+    { id: 'xB', a: { x: 8, y: 5 }, b: { x: 15, y: 5 } }, // parallel to xA
+  ];
+  const o = { ...dopts, axes };
+
+  it('snaps to an axis crossing', () => {
+    const r = snapDraw({ x: 10.05, y: 2.04 }, floor, o);
+    expect(r.point).toEqual({ x: 10, y: 2 });
+    expect(r.target).toEqual({ kind: 'axis-cross' });
+  });
+
+  it('projects onto a nearby axis line', () => {
+    const r = snapDraw({ x: 12.31, y: 2.06 }, floor, o);
+    expect(r.point.y).toBeCloseTo(2);
+    expect(r.point.x).toBeCloseTo(12.31);
+    expect(r.target).toEqual({ kind: 'axis', id: 'xA' });
+  });
+
+  it('a node wins over a crossing', () => {
+    const r = snapDraw({ x: 4.05, y: 0.04 }, floor, {
+      ...dopts,
+      axes: [
+        { id: 'p', a: { x: 4.1, y: -3 }, b: { x: 4.1, y: 3 } },
+        { id: 'q', a: { x: 0, y: 0.05 }, b: { x: 9, y: 0.05 } },
+      ],
+    });
+    expect(r.target).toEqual({ kind: 'node', id: 'b' });
+  });
+
+  it('parallel axes give finite points; far points fall back to the grid', () => {
+    const near = snapDraw({ x: 9, y: 3.5 }, floor, o);
+    expect(Number.isFinite(near.point.x) && Number.isFinite(near.point.y)).toBe(true);
+    expect(near.point).toEqual({ x: 9, y: 3.5 });
+    expect(near.target).toEqual({ kind: 'free' });
+  });
+});

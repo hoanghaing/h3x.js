@@ -69,6 +69,8 @@ export type DrawSnapTarget =
   | { kind: 'wall'; id: Id }
   | { kind: 'site-vertex' }
   | { kind: 'site-edge' }
+  | { kind: 'axis-cross' }
+  | { kind: 'axis'; id: Id }
   | { kind: 'free' };
 
 /**
@@ -92,6 +94,20 @@ export interface DrawSnapResult extends SnapResult {
 /** How far past a wall's end (m) its extension line is offered. */
 const EXTENSION_REACH = 20;
 
+/** Where segments `s` and `t` cross, or null when they are parallel or miss each other. */
+function segmentCrossing(s: { a: Vec2; b: Vec2 }, t: { a: Vec2; b: Vec2 }): Vec2 | null {
+  const r = { x: s.b.x - s.a.x, y: s.b.y - s.a.y };
+  const q = { x: t.b.x - t.a.x, y: t.b.y - t.a.y };
+  const den = r.x * q.y - r.y * q.x;
+  const scaleSq = Math.hypot(r.x, r.y) * Math.hypot(q.x, q.y);
+  if (scaleSq === 0 || Math.abs(den) <= 1e-9 * scaleSq) return null;
+  const w = { x: t.a.x - s.a.x, y: t.a.y - s.a.y };
+  const u = (w.x * q.y - w.y * q.x) / den;
+  const v = (w.x * r.y - w.y * r.x) / den;
+  if (u < -GEOM_TOL || u > 1 + GEOM_TOL || v < -GEOM_TOL || v > 1 + GEOM_TOL) return null;
+  return { x: tidy(s.a.x + u * r.x), y: tidy(s.a.y + u * r.y) };
+}
+
 /** `from` + the axis direction nearer to `p - from`; the length snaps to `grid`. */
 function orthoPoint(p: Vec2, from: Vec2, grid: number): Vec2 {
   const dx = p.x - from.x;
@@ -110,7 +126,7 @@ const ANGLE_TOLERANCE = (5 * Math.PI) / 180;
 /**
  * Snap for drawing tools. Priority: node within `reach` > closest point on a
  * wall center line within `reach` > a `site` corner within `reach` > the closest point on a `site`
- * edge within `reach` > alignment to nodes and `extra` > 45-degree
+ * edge within `reach` > a crossing of two `axes` > the closest point on an axis > alignment to nodes and `extra` > 45-degree
  * angle lock from `from` (length grid-snapped) > grid. With `structure: false` the node and
  * wall targets are skipped (nodes still serve as alignment points). `exclude` nodes are neither
  * targets nor alignment points, and walls touching them are not targets. A wall hit closer than
@@ -130,6 +146,8 @@ export function snapDraw(
     exclude?: Id[];
     /** Site outline; its corners and edges are snap targets (ignores `structure` and `exclude`; callers omit it to turn site snapping off). */
     site?: readonly Vec2[];
+    /** Axis lines: their crossings, then the lines themselves, are targets after the site. */
+    axes?: ReadonlyArray<{ id: Id; a: Vec2; b: Vec2 }>;
     /**
      * With `from`: keep the point on the horizontal or vertical through `from` (the nearer one),
      * its length on the grid or aligned to a node; only a node or wall centre line lying exactly
@@ -272,6 +290,24 @@ export function snapDraw(
       if (d <= opts.reach && (!edgeHit || d < edgeHit.d)) edgeHit = { d, at: point };
     }
   if (edgeHit) return { point: edgeHit.at, guides: [], target: { kind: 'site-edge' } };
+
+  const axes = opts.axes ?? [];
+  let cross: { d: number; at: Vec2 } | undefined;
+  for (let i = 0; i < axes.length; i++) {
+    for (let j = i + 1; j < axes.length; j++) {
+      const at = segmentCrossing(axes[i]!, axes[j]!);
+      const d = at ? Math.hypot(at.x - p.x, at.y - p.y) : Infinity;
+      if (at && d <= opts.reach && (!cross || d < cross.d)) cross = { d, at };
+    }
+  }
+  if (cross) return { point: cross.at, guides: [], target: { kind: 'axis-cross' } };
+  let onAxis: { d: number; at: Vec2; id: Id } | undefined;
+  for (const x of axes) {
+    const { point } = closestPointOnSegment(p, x.a, x.b);
+    const d = Math.hypot(point.x - p.x, point.y - p.y);
+    if (d <= opts.reach && (!onAxis || d < onAxis.d)) onAxis = { d, at: point, id: x.id };
+  }
+  if (onAxis) return { point: onAxis.at, guides: [], target: { kind: 'axis', id: onAxis.id } };
 
   // A wall's extension line past either end, within reach of it; the distance from the end
   // snaps to the grid.

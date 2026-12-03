@@ -28,7 +28,14 @@ export interface ToolContext {
     from: Vec2 | undefined,
     disabled: boolean,
     extra?: Vec2[],
-    opts?: { structure?: boolean; exclude?: Id[]; site?: boolean; ortho?: boolean },
+    opts?: {
+      structure?: boolean;
+      exclude?: Id[];
+      site?: boolean;
+      /** false: axes are no targets; an id list leaves those axes out. */
+      axes?: boolean | Id[];
+      ortho?: boolean;
+    },
   ): DrawSnapResult;
   /** Draws snap guides and snap marks (`DrawSnapResult.marks`) in the overlay; `[]` clears. */
   showGuides(g: SnapResult['guides'], marks?: readonly SnapMark[]): void;

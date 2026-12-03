@@ -10,6 +10,7 @@ import {
   type Vec2,
 } from '../../src/core';
 import { H3xPlan } from '../../src/plan/H3xPlan';
+import { ColumnTool } from '../../src/plan/tools/ColumnTool';
 import { oneRoomFloor, testPresets } from '../fixtures/floors';
 
 let plans: H3xPlan[] = [];
@@ -126,5 +127,18 @@ describe('axes in the plan', () => {
     expect(doc.project.axes).toBeUndefined();
     doc.undo();
     expect(doc.project.axes![id]).toBeDefined();
+  });
+
+  it('drawing tools snap to axis crossings', () => {
+    const { plan, doc } = planOf();
+    doc.execute(addAxis('A', { x: 5, y: 2 }, { x: 9, y: 2 }));
+    plan.setTool(new ColumnTool());
+    const p = { x: 6.04, y: 2.03 };
+    fire(plan, 'pointermove', p);
+    fire(plan, 'pointerdown', p);
+    fire(plan, 'pointerup', p);
+    const cols = Object.values(doc.floor.columns);
+    expect(cols).toHaveLength(1);
+    expect(cols[0]).toMatchObject({ x: 6, y: 2 });
   });
 });
