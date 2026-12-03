@@ -158,7 +158,7 @@ export function createEntityElement(kind: PlanKind, id: Id, prefix: string): SVG
       g.append(svgEl('text'));
       break;
     case 'image':
-      g.append(svgEl('image', { preserveAspectRatio: 'none' }));
+      g.append(svgEl('image', { preserveAspectRatio: 'none' }), svgEl('rect', NON_SCALING));
       break;
     case 'axis':
       g.append(
@@ -268,6 +268,12 @@ export function updateEntityElement(g: SVGGElement, e: KindEntity, ctx: RenderCo
       setAttr(first, 'height', String(im.height));
       setAttr(first, 'opacity', String(im.opacity));
       setAttr(first, 'transform', textTransform(im));
+      const frame = g.children[1]!;
+      setAttr(frame, 'x', String(-im.width / 2));
+      setAttr(frame, 'y', String(-im.height / 2));
+      setAttr(frame, 'width', String(im.width));
+      setAttr(frame, 'height', String(im.height));
+      setAttr(frame, 'transform', textTransform(im));
       return;
     }
     case 'text': {

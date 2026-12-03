@@ -84,4 +84,16 @@ describe('images in the plan', () => {
     expect(exportPlanSvg(doc, { scale: 100, paper: 'A3' }).svg).not.toContain(href);
     expect(exportPlanSvg(doc, { scale: 100, paper: 'A3', images: true }).svg).toContain(href);
   });
+
+  it('outlines the selected image', () => {
+    const { plan } = planOf();
+    const frame = plan.getElement('image', 'i1')!.querySelector('rect')!;
+    expect(frame.getAttribute('width')).toBe('12');
+    expect(frame.getAttribute('x')).toBe('-6');
+    plan.select({ kind: 'image', id: 'i1' });
+    expect(plan.getElement('image', 'i1')!.classList.contains('h3x-plan-selected')).toBe(true);
+    expect(plan.svg.querySelector('style')!.textContent).toContain(
+      '.h3x-plan-image.h3x-plan-selected rect',
+    );
+  });
 });

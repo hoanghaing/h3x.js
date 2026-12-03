@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   H3xDocument,
   addFloor,
@@ -101,5 +101,17 @@ describe('floor images', () => {
     doc.execute(removeFloor(f2.createdId));
     doc.undo();
     expect(doc.project.floors.find((f) => f.id === f2.createdId)!.images.i1).toBeDefined();
+  });
+
+  it('image commands copy images shallowly (no deep clone of large hrefs)', () => {
+    const doc = mk();
+    doc.execute(addImage({ href, x: 0, y: 0, width: 1, height: 1 }, 'i1'));
+    const ctx = { floor: doc.floor, floorId: doc.activeFloorId, project: doc.project };
+    const spy = vi.spyOn(globalThis, 'structuredClone');
+    updateImage('i1', { x: 2 }).run(ctx);
+    calibrateImage('i1', { x: 0, y: 0 }, { x: 1, y: 0 }, 2).run(ctx);
+    removeImage('i1').run(ctx);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 });

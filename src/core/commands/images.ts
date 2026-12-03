@@ -44,6 +44,8 @@ export function addImage(input: ImageInput, id: Id = createId()): Command & { cr
   };
 }
 
+// FloorImage holds only primitives: a spread is a full copy and avoids deep-cloning large data URLs.
+
 /** Moves, resizes, turns, fades or (un)locks an image. */
 export function updateImage(id: Id, patch: Partial<Omit<FloorImage, 'id'>>): Command {
   return {
@@ -51,10 +53,10 @@ export function updateImage(id: Id, patch: Partial<Omit<FloorImage, 'id'>>): Com
     run: (ctx) => {
       const before = ctx.floor.images[id];
       if (!before) throw notFound('Image', id);
-      const after: FloorImage = { ...structuredClone(before), ...patch, id };
+      const after: FloorImage = { ...{ ...before }, ...patch, id };
       if (!after.locked) delete after.locked;
       check(after);
-      return [{ kind: 'image', id, before: structuredClone(before), after }];
+      return [{ kind: 'image', id, before: { ...before }, after }];
     },
   };
 }
@@ -65,7 +67,7 @@ export function removeImage(id: Id): Command {
     run: (ctx) => {
       const before = ctx.floor.images[id];
       if (!before) throw notFound('Image', id);
-      return [{ kind: 'image', id, before: structuredClone(before), after: null }];
+      return [{ kind: 'image', id, before: { ...before }, after: null }];
     },
   };
 }
@@ -85,14 +87,14 @@ export function calibrateImage(id: Id, p1: Vec2, p2: Vec2, distance: number): Co
       if (!(distance > 0) || !Number.isFinite(distance)) throw bad(id, 'Distance must be positive');
       const k = distance / measured;
       const after: FloorImage = {
-        ...structuredClone(before),
+        ...{ ...before },
         x: p1.x + (before.x - p1.x) * k,
         y: p1.y + (before.y - p1.y) * k,
         width: before.width * k,
         height: before.height * k,
       };
       check(after);
-      return [{ kind: 'image', id, before: structuredClone(before), after }];
+      return [{ kind: 'image', id, before: { ...before }, after }];
     },
   };
 }
