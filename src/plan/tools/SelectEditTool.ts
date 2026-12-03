@@ -831,8 +831,7 @@ export class SelectEditTool implements Tool {
     const r = ctx.snapDraw(p, undefined, free);
     if (roof.follow) {
       const cmd = detachAndMoveVertex(g.id, g.vertex.index, r.point);
-      const ok = this.run(cmd, g.key);
-      if (ok) ctx.plan.emitRoofDetached({ roofId: g.id, newIds: [...cmd.newIds] });
+      const ok = this.run(cmd, g.key); // the plan reports the detach ('roofdetached')
       ctx.showGuides(ok ? r.guides : [], ok ? r.marks : []);
       return;
     }

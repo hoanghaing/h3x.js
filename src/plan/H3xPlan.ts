@@ -1018,6 +1018,7 @@ export class H3xPlan {
     const below = this.doc.floorBelow(active)?.id;
     const own = e.changes.filter((c) => isProjectLevel(c.kind) || floorOf(c) === active);
     if (e.changes.some((c) => c.kind === 'meta')) this.refreshDecorations();
+    if (e.reason === 'execute') this.reportDetachedRoofs(e.changes);
     if (e.reason === 'load' || own.length > FULL_RECONCILE_THRESHOLD) {
       this.reconcileAll();
       this.refreshUnderlay();
@@ -1043,6 +1044,16 @@ export class H3xPlan {
     this.syncJoins();
     this.refreshDimensions();
     this.refreshMarks();
+  }
+
+  /** Fires 'roofdetached' for each follow roof an edit turned independent (by a drag or by itself). */
+  private reportDetachedRoofs(changes: readonly EntityChange[]): void {
+    const roofs = changes.filter((c) => c.kind === 'roof');
+    const newIds = roofs.filter((c) => c.before === null && c.after !== null).map((c) => c.id);
+    for (const c of roofs) {
+      if (c.kind !== 'roof' || !c.before?.follow || !c.after || c.after.follow) continue;
+      this.emitRoofDetached({ roofId: c.id, newIds: [...newIds] });
+    }
   }
 
   /** Another floor became active: drop the selection and any gesture, then rebuild. */

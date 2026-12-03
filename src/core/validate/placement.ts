@@ -17,7 +17,9 @@ import {
 } from '../shapes';
 import { COLUMN_OVERLAP_AREA, inRange, openingRange, wallUsableRange } from './layout';
 import { validateSwings } from './swing';
-import type { Floor, Issue, Item, Opening, PresetResolver, Vec2 } from '../types';
+import { layoutStair, stairBay } from '../stairs/layout';
+import { stairRise } from './stairs';
+import type { Floor, Id, Issue, Item, Opening, PresetResolver, Vec2 } from '../types';
 
 /**
  * The issues that block editing `o`: `invalid-opening`, `opening-out-of-wall` (see openingRange),
@@ -96,7 +98,32 @@ function insideSomeRoom(floor: Floor, fp: Vec2[]): boolean {
   return false;
 }
 
-export function checkItem(floor: Floor, item: Item, presets: PresetResolver): Issue[] {
+/** Clearance (m) kept between the top of a piece of furniture and the stair above it. */
+const UNDER_STAIR_CLEARANCE = 0.05;
+
+/**
+ * The stair parts a floor item of height `h` at `fp` runs into: steps and landings lower than its
+ * top (plus clearance), so furniture fits under the high part of a stair. Without a known rise (no
+ * floor above) or when the stair does not lay out, its whole bay counts.
+ */
+function stairHits(floor: Floor, fp: Vec2[], h: number, rise: number): Id[] {
+  const out: Id[] = [];
+  for (const s of Object.values(floor.stairs)) {
+    const lay = Number.isFinite(rise) ? layoutStair(s, rise) : null;
+    const hit = lay?.ok
+      ? [...lay.steps, ...lay.landings].some(
+          (piece) =>
+            piece.top < h + UNDER_STAIR_CLEARANCE &&
+            polygonOverlapArea(fp, piece.outline) > GEOM_TOL * GEOM_TOL,
+        )
+      : convexOverlap(fp, stairBay(s));
+    if (hit) out.push(s.id);
+  }
+  return out;
+}
+
+/** `rise`: rise of the floor's stairs to the floor above (NaN when unknown). */
+export function checkItem(floor: Floor, item: Item, presets: PresetResolver, rise = NaN): Issue[] {
   const info = presets(item.preset);
   if (!info) {
     return [
@@ -136,6 +163,43 @@ export function checkItem(floor: Floor, item: Item, presets: PresetResolver): Is
         });
       }
     }
+    // Another wall item on the same face where this one is.
+    for (const other of Object.values(floor.items)) {
+      if (other.id === item.id || other.mount !== 'wall') continue;
+      if (other.wall !== item.wall || other.side !== item.side) continue;
+      const oi = presets(other.preset);
+      if (!oi) continue;
+      const dx = spanOverlap(
+        openingSpan({ offset: item.offset, width: w }),
+        openingSpan({ offset: other.offset, width: oi.footprint.w }),
+      );
+      const dy =
+        Math.min(item.elevation + h, other.elevation + oi.footprint.h) -
+        Math.max(item.elevation, other.elevation);
+      if (dx > GEOM_TOL && dy > GEOM_TOL) {
+        out.push({
+          code: 'hits-item',
+          ids: [item.id, other.id],
+          message: `Item ${item.id} overlaps item ${other.id}`,
+        });
+      }
+    }
+    // A deep item reaching into another wall (an acute or a tight corner).
+    const box = itemFootprint(item, floor, presets);
+    if (box) {
+      const outlines = wallOutlines(floor);
+      for (const other of Object.values(floor.walls)) {
+        if (other.id === item.wall) continue;
+        const outline = outlines[other.id];
+        if (outline && convexOverlap(box, outline)) {
+          out.push({
+            code: 'hits-wall',
+            ids: [item.id, other.id],
+            message: `Item ${item.id} overlaps wall ${other.id}`,
+          });
+        }
+      }
+    }
     return out;
   }
 
@@ -157,6 +221,24 @@ export function checkItem(floor: Floor, item: Item, presets: PresetResolver): Is
         code: 'hits-wall',
         ids: [item.id, wall.id],
         message: `Item ${item.id} overlaps wall ${wall.id}`,
+      });
+    }
+  }
+  if (info.layer !== 'covering') {
+    for (const c of Object.values(floor.columns)) {
+      if (convexOverlap(fp, columnPolygon(c))) {
+        out.push({
+          code: 'hits-column',
+          ids: [item.id, c.id],
+          message: `Item ${item.id} overlaps column ${c.id}`,
+        });
+      }
+    }
+    for (const id of stairHits(floor, fp, h, rise)) {
+      out.push({
+        code: 'hits-stair',
+        ids: [item.id, id],
+        message: `Item ${item.id} overlaps stair ${id}`,
       });
     }
   }
@@ -184,7 +266,9 @@ export function validatePlacements(floor: Floor, presets: PresetResolver, above?
   return [
     ...Object.values(floor.openings).flatMap((o) => checkOpening(floor, o)),
     ...validateSwings(floor, above),
-    ...Object.values(floor.items).flatMap((i) => checkItem(floor, i, presets)),
+    ...Object.values(floor.items).flatMap((i) =>
+      checkItem(floor, i, presets, stairRise(floor, above)),
+    ),
   ];
 }
 
@@ -221,7 +305,10 @@ export const placementValidator: Validator = (
       if (o) out.push(...editIssues(floor, c.before, o));
     } else if (c.kind === 'item') {
       const it = floor.items[c.id];
-      if (it) out.push(...checkItem(floor, it, presets));
+      if (it) {
+        const above = doc.floorAbove(floor.id) as Floor | undefined;
+        out.push(...checkItem(floor, it, presets, stairRise(floor, above)));
+      }
     }
   }
   return out;
