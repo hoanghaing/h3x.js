@@ -9,6 +9,9 @@ import {
   setFloorHeight,
   setGroundElevation,
   setNorth,
+  addImage,
+  calibrateImage,
+  updateImage,
   updateText,
   setSlabThickness,
   stairParams,
@@ -22,6 +25,7 @@ import {
   AxisTool,
   DimensionTool,
   LevelMarkTool,
+  CalibrateImageTool,
   exportPlanPng,
   exportPlanSvg,
   printPlan,
@@ -459,6 +463,59 @@ northCheck.addEventListener('change', () => plan.setNorthArrow(northCheck.checke
 northInput.addEventListener('change', () => {
   const v = Number(northInput.value);
   if (Number.isFinite(v)) doc.tryExecute(setNorth(v));
+});
+(document.getElementById('file-image') as HTMLInputElement).addEventListener('change', (ev) => {
+  const input = ev.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const href = String(reader.result);
+    const img = new Image();
+    img.onload = () => {
+      // First guess: 1 px = 1 cm; calibrate with "Tỉ lệ ảnh" afterwards.
+      const v = plan.view;
+      const r = doc.tryExecute(
+        addImage({
+          href,
+          x: v.cx,
+          y: v.cy,
+          width: img.naturalWidth / 100,
+          height: img.naturalHeight / 100,
+        }),
+      );
+      say(
+        r.ok ? 'Đã thêm ảnh nền: dùng "Tỉ lệ ảnh" để đặt đúng tỉ lệ' : 'Không thêm được ảnh',
+        !r.ok,
+      );
+      input.value = '';
+    };
+    img.src = href;
+  };
+  reader.readAsDataURL(file);
+});
+on('btn-image-scale', () => {
+  useTool(
+    new CalibrateImageTool({
+      onMeasure: (m) => {
+        const d = Number((document.getElementById('num-image-distance') as HTMLInputElement).value);
+        const r = doc.tryExecute(calibrateImage(m.imageId, m.p1, m.p2, d));
+        say(
+          r.ok
+            ? `Ảnh đã chỉnh tỉ lệ: ${m.measured.toFixed(2)} m → ${d} m`
+            : 'Không chỉnh được tỉ lệ',
+          !r.ok,
+        );
+      },
+    }),
+  );
+  say('Tỉ lệ ảnh: nhấp 2 điểm trên ảnh có khoảng cách thật bằng số trong ô bên cạnh');
+});
+on('btn-image-lock', () => {
+  const images = Object.values(doc.floor.images);
+  const lock = images.some((im) => !im.locked);
+  for (const im of images) doc.tryExecute(updateImage(im.id, { locked: lock }));
+  say(lock ? 'Đã khóa ảnh nền' : 'Đã mở khóa ảnh nền');
 });
 function exportSheet() {
   const scale = Number((document.getElementById('sel-export-scale') as HTMLSelectElement).value);
