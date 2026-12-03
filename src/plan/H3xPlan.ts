@@ -21,6 +21,7 @@ import {
   isWarningIssue,
   removeAxis,
   removeDimension,
+  removeImage,
   removeLevelMark,
   removeText,
   removeColumn,
@@ -305,7 +306,7 @@ export class H3xPlan {
       this.dom.layers.grid.append(this.grid.minor, this.grid.major);
     }
     this.underlay = createUnderlayLayer(this.prefix);
-    this.dom.layers.grid.after(this.underlay);
+    this.dom.layers.images.after(this.underlay);
 
     this.standing = this.computeStanding();
     this.reconcileAll();
@@ -745,7 +746,9 @@ export class H3xPlan {
                               ? removeLevelMark(sel.id)
                               : sel.kind === 'text'
                                 ? removeText(sel.id)
-                                : null;
+                                : sel.kind === 'image'
+                                  ? removeImage(sel.id)
+                                  : null;
     if (!cmd) return false;
     const res = this.doc.tryExecute(cmd);
     if (!res.ok) {

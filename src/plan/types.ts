@@ -13,7 +13,8 @@ export type PlanKind =
   | 'axis'
   | 'dimension'
   | 'levelMark'
-  | 'text';
+  | 'text'
+  | 'image';
 
 export interface Selection {
   kind: PlanKind;

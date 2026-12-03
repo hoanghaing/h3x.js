@@ -5,6 +5,7 @@ import type { OpeningShape } from './openings';
 /** Layers, bottom to top. */
 export const LAYERS = [
   'grid',
+  'images',
   'site',
   'rooms',
   'axes',
@@ -36,6 +37,7 @@ export const LAYER_OF: Record<PlanKind, LayerName> = {
   dimension: 'dimensions',
   levelMark: 'annotations',
   text: 'annotations',
+  image: 'images',
 };
 export const KINDS = Object.keys(LAYER_OF) as PlanKind[];
 
@@ -52,6 +54,7 @@ export const COLLECTION = {
   dimension: 'dimensions',
   levelMark: 'levelMarks',
   text: 'texts',
+  image: 'images',
 } as const satisfies Record<Exclude<PlanKind, 'site' | 'axis'>, keyof Floor>;
 
 export const isPlanKind = (kind: string): kind is PlanKind => kind in LAYER_OF;
