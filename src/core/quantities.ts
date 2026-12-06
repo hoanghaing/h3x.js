@@ -154,14 +154,18 @@ function itemRows(f: Floor, presets: PresetResolver): ItemQuantity[] {
   return mergeItems(
     Object.values(f.items).map((item) => {
       const info = presets(item.preset);
-      const w = info ? (info.resize && item.width !== undefined ? item.width : info.footprint.w) : 0;
+      const w = info
+        ? info.resize && item.width !== undefined
+          ? item.width
+          : info.footprint.w
+        : 0;
       return { preset: item.preset, count: 1, length: w };
     }),
   );
 }
 
 /** The project's own presets, then the built-in ones (what a document without a host resolves). */
-function projectResolver(project: Readonly<Project>): PresetResolver {
+export function projectResolver(project: Readonly<Project>): PresetResolver {
   return createPresetResolver((id) => {
     const own: Partial<ProjectPreset> | undefined = Object.hasOwn(project.presets ?? {}, id)
       ? { ...project.presets![id]! }
