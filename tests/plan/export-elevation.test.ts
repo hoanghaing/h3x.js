@@ -100,3 +100,12 @@ describe('exportElevationSvg', () => {
     expect(parse(r.svg).querySelectorAll('polygon').length).toBe(0);
   });
 });
+
+describe('exportElevationSvg sheets on one page', () => {
+  it('gives each sheet its own clip id', () => {
+    const id = (svg: string) => /clipPath id="([^"]+)"/.exec(svg)![1];
+    const a = exportElevationSvg(house(), { view: { facing: 'south' }, scale: 100, paper: 'A3' });
+    const b = exportElevationSvg(house(), { view: { facing: 'north' }, scale: 100, paper: 'A3' });
+    expect(id(a.svg)).not.toBe(id(b.svg));
+  });
+});

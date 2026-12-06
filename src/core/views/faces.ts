@@ -79,6 +79,86 @@ function ellipse(c: Vec2, w: number, d: number, rotation: number): Vec2[] {
   });
 }
 
+/** Faces whose normal is closer to horizontal than this (|n.z|, unit normal) are vertical. */
+const VERTICAL = 1e-6;
+
+/**
+ * The visible surfaces of a roof `thickness` thick over its underside faces (as `roofGeometry`
+ * gives them): each sloped or flat face raised by `thickness / cos(pitch)`, and a vertical band
+ * under every edge not shared with another face (eaves, rakes, gable tops, hole sides). Vertical
+ * faces (gable patches) are left to the walls.
+ */
+function roofSlab(polys: Vec3[][], thickness: number): Vec3[][] {
+  const pieces: { poly: Vec3[]; d: number }[] = [];
+  for (const raw of polys) {
+    if (raw.length < 3) continue;
+    let nx = 0;
+    let ny = 0;
+    let nz = 0;
+    raw.forEach((p, i) => {
+      const q = raw[(i + 1) % raw.length]!;
+      nx += (p.y - q.y) * (p.z + q.z);
+      ny += (p.z - q.z) * (p.x + q.x);
+      nz += (p.x - q.x) * (p.y + q.y);
+    });
+    const len = Math.hypot(nx, ny, nz);
+    if (len === 0 || Math.abs(nz) / len <= VERTICAL) continue;
+    // CCW from above, so the right of each edge is outward.
+    const poly = nz < 0 ? [...raw].reverse() : raw;
+    pieces.push({ poly, d: thickness / (Math.abs(nz) / len) });
+  }
+  const key = (p: Vec3): string => `${p.x.toFixed(5)},${p.y.toFixed(5)}`;
+  const edgeKey = (a: Vec3, b: Vec3): string => [key(a), key(b)].sort().join('|');
+  const uses = new Map<string, number>();
+  for (const { poly } of pieces) {
+    poly.forEach((a, i) => {
+      const k = edgeKey(a, poly[(i + 1) % poly.length]!);
+      uses.set(k, (uses.get(k) ?? 0) + 1);
+    });
+  }
+  const out: Vec3[][] = [];
+  for (const { poly, d } of pieces) {
+    const up = (p: Vec3): Vec3 => ({ x: p.x, y: p.y, z: p.z + d });
+    out.push(poly.map(up));
+    poly.forEach((a, i) => {
+      const b = poly[(i + 1) % poly.length]!;
+      if (uses.get(edgeKey(a, b))! > 1 || Math.hypot(b.x - a.x, b.y - a.y) < GEOM_TOL) return;
+      out.push([a, b, up(b), up(a)]);
+    });
+  }
+  return out;
+}
+
+/**
+ * A round solid (an ellipse `w` × `d` turned by `rotation`, from z0 to z1): its silhouette seen
+ * along `look`, a rectangle facing the viewer through its nearest point, or a prism without one.
+ */
+function round(
+  c: Vec2,
+  w: number,
+  d: number,
+  rotation: number,
+  z0: number,
+  z1: number,
+  look: Vec2 | undefined,
+): Vec3[][] {
+  if (!look) return prism(ellipse(c, w, d, rotation), z0, z1);
+  const right = { x: look.y, y: -look.x };
+  // Half extents of the ellipse along a unit direction.
+  const extent = (v: Vec2): number => {
+    const a = v.x * Math.cos(rotation) + v.y * Math.sin(rotation);
+    const b = -v.x * Math.sin(rotation) + v.y * Math.cos(rotation);
+    return Math.hypot((w / 2) * a, (d / 2) * b);
+  };
+  const half = extent(right);
+  const near = extent(look);
+  const m = { x: c.x - look.x * near, y: c.y - look.y * near };
+  const p = { x: m.x + right.x * half, y: m.y + right.y * half };
+  const q = { x: m.x - right.x * half, y: m.y - right.y * half };
+  // Outward normal (right of q -> p) is -look: toward the viewer.
+  return [vquad(q, p, z0, () => z1)];
+}
+
 function degree(floor: Floor, nodeId: Id): number {
   let n = 0;
   for (const w of Object.values(floor.walls)) if (w.a === nodeId || w.b === nodeId) n++;
@@ -165,7 +245,13 @@ function wallFaces(floor: Floor, out: Face3[]): Map<Id, { left?: number; right?:
   return at;
 }
 
-function floorFaces(project: Project, floor: Floor, presets: PresetResolver, out: Face3[]): void {
+function floorFaces(
+  project: Project,
+  floor: Floor,
+  presets: PresetResolver,
+  out: Face3[],
+  look: Vec2 | undefined,
+): void {
   const elev = floor.elevation;
   const add = (kind: ElevationKind, pts: Vec3[], id?: Id): void => {
     out.push({ kind, floorId: floor.id, pts, ...(id === undefined ? {} : { id }) });
@@ -181,20 +267,22 @@ function floorFaces(project: Project, floor: Floor, presets: PresetResolver, out
 
   for (const col of Object.values(floor.columns)) {
     const z1 = elev + (col.height ?? floor.wallHeight);
-    const outline =
+    const sides =
       col.shape === 'round'
-        ? ellipse(col, col.width, col.width, 0)
-        : rectangle(col, col.width, col.depth ?? col.width, col.rotation);
-    for (const pts of prism(outline, elev, z1)) add('column', pts, col.id);
+        ? round(col, col.width, col.width, 0, elev, z1, look)
+        : prism(rectangle(col, col.width, col.depth ?? col.width, col.rotation), elev, z1);
+    for (const pts of sides) add('column', pts, col.id);
   }
 
   for (const item of Object.values(floor.items)) {
     for (const s of itemSolids(item, floor, presets)) {
-      const outline =
+      const z0 = elev + s.z0;
+      const z1 = elev + s.z1;
+      const sides =
         s.shape === 'cylinder'
-          ? ellipse(s.centre, s.w, s.d, s.rotation)
-          : rectangle(s.centre, s.w, s.d, s.rotation);
-      for (const pts of prism(outline, elev + s.z0, elev + s.z1)) add('item', pts, item.id);
+          ? round(s.centre, s.w, s.d, s.rotation, z0, z1, look)
+          : prism(rectangle(s.centre, s.w, s.d, s.rotation), z0, z1);
+      for (const pts of sides) add('item', pts, item.id);
     }
   }
 
@@ -210,7 +298,12 @@ function floorFaces(project: Project, floor: Floor, presets: PresetResolver, out
 
   for (const roof of Object.values(floor.roofs)) {
     for (const body of roofGeometry(roof, floor).bodies) {
-      for (const f of body.faces) add('roof', f.polygon, roof.id);
+      for (const pts of roofSlab(
+        body.faces.map((f) => f.polygon),
+        roof.thickness,
+      )) {
+        add('roof', pts, roof.id);
+      }
       for (const p of body.parapets) {
         add(
           'parapet',
@@ -233,9 +326,13 @@ function floorFaces(project: Project, floor: Floor, presets: PresetResolver, out
   }
 }
 
-/** Every planar face of the model that an elevation may show (horizontal faces excluded). */
-export function modelFaces(project: Project, presets: PresetResolver): Face3[] {
+/**
+ * Every planar face of the model that an elevation may show (horizontal faces excluded). With a
+ * viewing direction `look`, round columns and cylinders are their silhouette: one rectangle
+ * facing the viewer; without it, a 16-sided prism.
+ */
+export function modelFaces(project: Project, presets: PresetResolver, look?: Vec2): Face3[] {
   const out: Face3[] = [];
-  for (const floor of project.floors) floorFaces(project, floor, presets, out);
+  for (const floor of project.floors) floorFaces(project, floor, presets, out, look);
   return out;
 }

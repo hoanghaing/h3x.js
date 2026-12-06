@@ -130,3 +130,60 @@ describe('elevation roof top', () => {
     expect(tops[0]).toBeGreaterThan(6.2);
   });
 });
+
+describe('elevation roofs and round solids', () => {
+  function gabled(): Project {
+    const p = house();
+    p.floors = [p.floors[0]!];
+    p.floors[0]!.roofs.R = {
+      id: 'R',
+      kind: 'pitched',
+      follow: true,
+      rooms: ['r'],
+      wallEdges: { w2: { kind: 'gable' }, w4: { kind: 'gable' } },
+      pitch: 30,
+      base: 0,
+      overhang: 0.5,
+      gableOverhang: 0.3,
+      thickness: 0.2,
+      material: 'tile',
+    };
+    return p;
+  }
+
+  it('shows the roof overhang and thickness from the gable end', () => {
+    const e = elevation(gabled(), { facing: 'east' });
+    const roof = e.faces.filter((f) => f.kind === 'roof').flatMap((f) => f.polygon);
+    // East facing looks west: u runs along +y; the walls span y -0.1..8.1, the eaves 0.5 more.
+    expect(Math.min(...roof.map((p) => p.x))).toBeLessThan(-0.5);
+    expect(Math.max(...roof.map((p) => p.x))).toBeGreaterThan(8.5);
+  });
+
+  it('draws no roof face in the plane of a gable wall', () => {
+    const e = elevation(gabled(), { facing: 'east' });
+    const flat = e.faces.filter(
+      (f) => f.kind === 'roof' && f.polygon.length === 3 && Math.abs(f.depth + 10.1) < 1e-6,
+    );
+    expect(flat).toEqual([]);
+  });
+
+  it('puts the top level on the roof surface', () => {
+    const e = elevation(gabled(), { facing: 'south' });
+    const top = e.levels.find((l) => l.top)!.value;
+    // Underside ridge: 3 m walls + (4 m half span + 0.1 + 0.5 overhang... ) measured from roofGeometry.
+    const underside = Math.max(
+      ...e.faces.filter((f) => f.kind === 'roof').flatMap((f) => f.polygon.map((p) => p.y)),
+    );
+    expect(top).toBeCloseTo(underside, 6);
+    expect(top).toBeGreaterThan(3 + 4.1 * Math.tan(Math.PI / 6));
+  });
+
+  it('draws a round column as one outline', () => {
+    const p = house();
+    p.floors[0]!.columns.c = { id: 'c', x: 5, y: -1, shape: 'round', width: 0.4, rotation: 0 };
+    const cols = elevation(p, { facing: 'south' }).faces.filter((f) => f.kind === 'column');
+    expect(cols).toHaveLength(1);
+    const us = cols[0]!.polygon.map((q) => q.x);
+    expect(Math.max(...us) - Math.min(...us)).toBeCloseTo(0.4, 6);
+  });
+});

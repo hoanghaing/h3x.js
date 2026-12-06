@@ -51,7 +51,7 @@ export function elevation(
 ): Elevation {
   const frame = viewFrame(project.meta, view);
   const ground0 = project.floors.find((f) => f.level === 0)?.elevation ?? 0;
-  const all = modelFaces(project, opts.presets ?? projectResolver(project));
+  const all = modelFaces(project, opts.presets ?? projectResolver(project), frame.look);
   const faces = projectFaces(all, frame).filter(
     (f) => Math.max(...f.polygon.map((p) => p.y)) > ground0 + 1e-9,
   );

@@ -54,6 +54,9 @@ const OPENING_FILL = '#f4f7f9';
 /** Width (mm) of the fill-coloured stroke that closes seams between faces. */
 const SEAM_MM = 0.1;
 
+/** Numbers each sheet's ids, so sheets inlined in one page never clash. */
+let sheetCount = 0;
+
 const num = (n: number): string => String(Math.round(n * 1000) / 1000);
 const pointsOf = (pts: { x: number; y: number }[]): string =>
   pts.map((p) => `${num(p.x)},${num(p.y)}`).join(' ');
@@ -104,7 +107,7 @@ export function exportElevationSvg(doc: H3xDocument, opts: ElevationExportOption
     viewBox: `0 0 ${W} ${H}`,
   });
   const frame = rectPx(sheet.frame);
-  const clipId = `h3x-elevation-clip`;
+  const clipId = `h3x-elevation${++sheetCount}-clip`;
   const defs = svgEl('defs');
   const clip = svgEl('clipPath', { id: clipId });
   clip.append(
