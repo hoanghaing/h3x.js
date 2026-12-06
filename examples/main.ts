@@ -30,6 +30,7 @@ import {
   CalibrateImageTool,
   exportPlanPng,
   exportPlanSvg,
+  exportElevationSvg,
   printPlan,
   type PaperName,
   TextTool,
@@ -571,6 +572,34 @@ on('btn-export-png', () => {
 });
 on('btn-export-print', () => {
   const r = exportSheet();
+  printPlan(r.svg, { widthMm: r.widthMm, heightMm: r.heightMm });
+});
+const FACING_NAME = { south: 'Nam', north: 'Bắc', east: 'Đông', west: 'Tây' } as const;
+function exportElevation() {
+  const scale = Number((document.getElementById('sel-export-scale') as HTMLSelectElement).value);
+  const paper = (document.getElementById('sel-export-paper') as HTMLSelectElement)
+    .value as PaperName;
+  const facing = (document.getElementById('sel-elevation') as HTMLSelectElement)
+    .value as keyof typeof FACING_NAME;
+  const r = exportElevationSvg(doc, {
+    view: { facing },
+    scale,
+    paper,
+    title: {
+      drawing: `Mặt đứng hướng ${FACING_NAME[facing]}`,
+      date: new Date().toLocaleDateString('vi-VN'),
+    },
+    titleLabels: { scale: 'Tỉ lệ', date: 'Ngày', sheet: 'Bản vẽ', designer: 'Thiết kế' },
+  });
+  if (!r.fits) say(`Mặt đứng không vừa khổ ${paper} ở tỉ lệ 1:${scale}`, true);
+  return { ...r, name: `mat-dung-${facing}-1-${scale}` };
+}
+on('btn-export-elevation', () => {
+  const r = exportElevation();
+  download(new Blob([r.svg], { type: 'image/svg+xml' }), `${r.name}.svg`);
+});
+on('btn-print-elevation', () => {
+  const r = exportElevation();
   printPlan(r.svg, { widthMm: r.widthMm, heightMm: r.heightMm });
 });
 const scaleBarCheck = document.getElementById('chk-scalebar') as HTMLInputElement;
