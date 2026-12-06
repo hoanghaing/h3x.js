@@ -79,3 +79,4 @@ export {
 } from './export/sheet';
 export { exportPlanPng, printPlan } from './export/output';
 export { inlineSvgAssets } from './export/assets';
+export { exportElevationSvg, type ElevationExportOptions } from './export/elevation';
