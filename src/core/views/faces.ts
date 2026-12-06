@@ -1,6 +1,7 @@
 import { GEOM_TOL } from '../constants';
 import { floorOutline } from '../floors/outline';
-import { dot, normalize, sub } from '../geometry/vec';
+import { dot, leftNormal, normalize, sub } from '../geometry/vec';
+import { openingCut } from '../openings/geometry';
 import { itemSolids } from '../items/solids';
 import { gableProfile, roofGeometry, type Vec3 } from '../roofs/geometry';
 import { layoutStair } from '../stairs/layout';
@@ -8,6 +9,7 @@ import type { Floor, Id, PresetResolver, Project, Vec2 } from '../types';
 import { stairRise } from '../validate/stairs';
 import { computeJoins } from '../walls/joins';
 import { wallTop } from '../walls/top';
+import { openingLines } from './openingLines';
 
 export type ElevationKind =
   | 'wall'
@@ -37,6 +39,8 @@ export interface Face3 {
 
 /** Sides of a round solid drawn as a polygon. */
 const ROUND_SIDES = 16;
+/** How far an opening face stands in front of its wall face, metres (draw order tie-break). */
+const OPENING_HAIR = 1e-4;
 
 const v3 = (p: Vec2, z: number): Vec3 => ({ x: p.x, y: p.y, z });
 
@@ -123,6 +127,38 @@ function wallFaces(floor: Floor, out: Face3[]): Map<Id, { left?: number; right?:
       slot.right = out.push(face(c.startRight, c.endRight)) - 1;
     }
     at.set(wall.id, slot);
+    const n = leftNormal(dir);
+    for (const o of Object.values(floor.openings)) {
+      if (o.wall !== wall.id) continue;
+      const cut = openingCut(o, a, dir, wall.height, c);
+      const w = cut.x1 - cut.x0;
+      const h = cut.z1 - cut.z0;
+      if (w <= GEOM_TOL || h <= GEOM_TOL) continue;
+      const lines = openingLines(o, w, h);
+      for (const side of ['left', 'right'] as const) {
+        const index = slot[side];
+        if (index === undefined) continue;
+        const off = (side === 'left' ? 1 : -1) * (wall.thickness / 2 + OPENING_HAIR);
+        const at3 = (s: number, z: number): Vec3 => ({
+          x: a.x + dir.x * (cut.x0 + s) + n.x * off,
+          y: a.y + dir.y * (cut.x0 + s) + n.y * off,
+          z: elev + cut.z0 + z,
+        });
+        // Wound like its wall face: the left face runs b -> a, the right face a -> b.
+        const pts =
+          side === 'left'
+            ? [at3(w, 0), at3(0, 0), at3(0, h), at3(w, h)]
+            : [at3(0, 0), at3(w, 0), at3(w, h), at3(0, h)];
+        out.push({
+          kind: 'opening',
+          id: o.id,
+          floorId: floor.id,
+          pts,
+          edges: lines.map(([p, q]) => [at3(p[0], p[1]), at3(q[0], q[1])]),
+          over: index,
+        });
+      }
+    }
     if (degree(floor, wall.a) === 1) out.push(face(c.startLeft, c.startRight));
     if (degree(floor, wall.b) === 1) out.push(face(c.endRight, c.endLeft));
   }
