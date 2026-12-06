@@ -14,6 +14,8 @@ export interface ElevationFace {
   floorId: Id;
   polygon: Vec2[];
   depth: number;
+  /** Per polygon edge (i to i + 1): false where it is a joint with a face in the same plane. */
+  outline: boolean[];
   edges: [Vec2, Vec2][];
 }
 
@@ -32,6 +34,33 @@ interface Projected {
   box: [number, number, number, number];
   /** depth = c0 + cu·u + cv·v on the face's plane. */
   plane: [number, number, number];
+}
+
+/**
+ * Per face, whether each edge is drawn: not where it is shared with another face of the same
+ * kind in the same plane (a wall split in segments, slab bands along several walls). Slab edges
+ * against walls stay, so floor lines show on the facade.
+ */
+function outlines(faces: Face3[]): boolean[][] {
+  const r = (n: number): string => (Math.round(n * 1e5) / 1e5 + 0).toFixed(5);
+  const pt = (p: Vec3): string => `${r(p.x)},${r(p.y)},${r(p.z)}`;
+  const keys = faces.map((f) => {
+    const n = normal(f.pts);
+    const len = Math.hypot(n.x, n.y, n.z) || 1;
+    const u = { x: n.x / len, y: n.y / len, z: n.z / len };
+    const p = f.pts[0]!;
+    const plane = `${f.kind}|${r(u.x)},${r(u.y)},${r(u.z)}|${r(u.x * p.x + u.y * p.y + u.z * p.z)}`;
+    return f.pts.map((a, i) => {
+      const [x, y] = [pt(a), pt(f.pts[(i + 1) % f.pts.length]!)].sort();
+      return `${plane}|${x}|${y}`;
+    });
+  });
+  const count = new Map<string, number>();
+  faces.forEach((f, i) => {
+    if (f.kind === 'opening') return;
+    for (const k of new Set(keys[i])) count.set(k, (count.get(k) ?? 0) + 1);
+  });
+  return keys.map((ks, i) => ks.map((k) => faces[i]!.kind === 'opening' || count.get(k) === 1));
 }
 
 /** Newell normal of a planar polygon. */
@@ -142,6 +171,7 @@ const depthAt = (p: Projected, q: Vec2): number => p.plane[0] + p.plane[1] * q.x
  */
 export function projectFaces(faces: Face3[], frame: ViewFrame): ElevationFace[] {
   const proj = faces.map((f) => project(f, frame));
+  const drawn = outlines(faces);
   // An opening shows only with its wall face.
   faces.forEach((f, i) => {
     if (f.over !== undefined && !proj[f.over]) proj[i] = null;
@@ -207,6 +237,7 @@ export function projectFaces(faces: Face3[], frame: ViewFrame): ElevationFace[] 
       floorId: face.floorId,
       polygon: poly,
       depth: Math.min(...depths),
+      outline: drawn[keep[i]!.i]!,
       edges: (face.edges ?? []).map(([p, q]) => [flat(p), flat(q)] as [Vec2, Vec2]),
     };
   });

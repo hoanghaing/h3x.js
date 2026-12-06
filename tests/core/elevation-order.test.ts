@@ -91,3 +91,25 @@ describe('projectFaces', () => {
     expect(new Set(ids(out)).size).toBe(60);
   });
 });
+
+describe('projectFaces outlines', () => {
+  it('hides the joint between two faces in one plane', () => {
+    const out = projectFaces([quad('a', 0, 0, 2, 3), quad('b', 0, 2, 5, 3)], south);
+    for (const f of out) {
+      expect(f.outline).toHaveLength(4);
+      expect(f.outline.filter((v) => !v)).toHaveLength(1);
+    }
+  });
+
+  it('keeps the joint between faces of different kinds', () => {
+    const slab: Face3 = { ...quad('s', 0, 0, 5, 3), kind: 'slab' };
+    slab.pts = slab.pts.map((p) => ({ ...p, z: p.z + 3 }));
+    const out = projectFaces([quad('a', 0, 0, 5, 3), slab], south);
+    for (const f of out) expect(f.outline.every(Boolean)).toBe(true);
+  });
+
+  it('keeps the joint between faces in different planes', () => {
+    const out = projectFaces([quad('a', 0, 0, 2, 3), quad('b', 0.5, 2, 5, 3)], south);
+    for (const f of out) expect(f.outline.every(Boolean)).toBe(true);
+  });
+});

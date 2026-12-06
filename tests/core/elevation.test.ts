@@ -97,3 +97,36 @@ describe('elevation', () => {
     expect(e.axes).toEqual([]);
   });
 });
+
+describe('elevation levels', () => {
+  it('leaves out levels under the ground', () => {
+    const p = house();
+    p.floors.unshift({ ...boxFloor('b1', -1, -3), walls: {}, nodes: {}, rooms: {} });
+    const e = elevation(p, { facing: 'south' });
+    expect(e.levels.map((l) => l.value)).toEqual([0, 3.2]);
+  });
+});
+
+describe('elevation roof top', () => {
+  it('is the same from every side', () => {
+    const p = house();
+    p.floors[1]!.roofs.R = {
+      id: 'R',
+      kind: 'pitched',
+      follow: true,
+      rooms: ['r'],
+      wallEdges: { w2: { kind: 'gable' }, w4: { kind: 'gable' } },
+      pitch: 30,
+      base: 0,
+      overhang: 0.5,
+      gableOverhang: 0.3,
+      thickness: 0.1,
+      material: 'tile',
+    };
+    const tops = (['north', 'south', 'east', 'west'] as const).map(
+      (facing) => elevation(p, { facing }).levels.find((l) => l.top)!.value,
+    );
+    for (const t of tops) expect(t).toBeCloseTo(tops[0]!, 9);
+    expect(tops[0]).toBeGreaterThan(6.2);
+  });
+});

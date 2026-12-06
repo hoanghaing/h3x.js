@@ -52,6 +52,16 @@ describe('exportElevationSvg', () => {
     expect(r.svg).toContain('Nhà anh Ba');
   });
 
+  it('outlines faces without the joints between faces in one plane', () => {
+    const r = exportElevationSvg(house(), { view: { facing: 'east' }, scale: 100, paper: 'A3' });
+    const svg = parse(r.svg);
+    const wall = svg.querySelector('polygon[data-kind="wall"]')!;
+    expect(wall.getAttribute('stroke')).toBe('#fff');
+    const outline = wall.nextElementSibling!;
+    expect(outline.tagName).toBe('path');
+    expect(outline.getAttribute('d')).toMatch(/^M/);
+  });
+
   it('marks the floor levels and the axes', () => {
     const r = exportElevationSvg(house(), { view: { facing: 'south' }, scale: 100, paper: 'A3' });
     const texts = Array.from(parse(r.svg).querySelectorAll('[data-h3x-level] text')).map(

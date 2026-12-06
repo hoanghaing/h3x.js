@@ -51,10 +51,10 @@ export function elevation(
 ): Elevation {
   const frame = viewFrame(project.meta, view);
   const ground0 = project.floors.find((f) => f.level === 0)?.elevation ?? 0;
-  const faces = projectFaces(
-    modelFaces(project, opts.presets ?? projectResolver(project)),
-    frame,
-  ).filter((f) => Math.max(...f.polygon.map((p) => p.y)) > ground0 + 1e-9);
+  const all = modelFaces(project, opts.presets ?? projectResolver(project));
+  const faces = projectFaces(all, frame).filter(
+    (f) => Math.max(...f.polygon.map((p) => p.y)) > ground0 + 1e-9,
+  );
 
   const pts = faces.flatMap((f) => f.polygon);
   const us = pts.map((p) => p.x);
@@ -77,8 +77,10 @@ export function elevation(
 
   const levels: ElevationLevel[] = [...project.floors]
     .sort((a, b) => a.elevation - b.elevation)
+    .filter((f) => f.elevation >= ground0 - 1e-9)
     .map((f) => ({ value: f.elevation, v: f.elevation, floorId: f.id }));
-  const roofTop = faces.filter((f) => f.kind === 'roof').flatMap((f) => f.polygon.map((p) => p.y));
+  // The highest roof point, seen or not, so every elevation shows the same top level.
+  const roofTop = all.filter((f) => f.kind === 'roof').flatMap((f) => f.pts.map((p) => p.z));
   if (roofTop.length) {
     const top = Math.max(...roofTop);
     levels.push({ value: top, v: top, top: true });

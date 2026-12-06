@@ -50,6 +50,9 @@ const AXIS_GAP_MM = 8;
 const TRI_MM = 1.5;
 const LEVEL_LINE_MM = 16;
 const FONT = 'system-ui, sans-serif';
+const OPENING_FILL = '#f4f7f9';
+/** Width (mm) of the fill-coloured stroke that closes seams between faces. */
+const SEAM_MM = 0.1;
 
 const num = (n: number): string => String(Math.round(n * 1000) / 1000);
 const pointsOf = (pts: { x: number; y: number }[]): string =>
@@ -130,15 +133,35 @@ export function exportElevationSvg(doc: H3xDocument, opts: ElevationExportOption
           : LINE_MM.far,
     );
   for (const f of e.faces) {
-    const g = svgEl('polygon', {
-      points: pointsOf(f.polygon.map(at)),
-      fill: f.kind === 'opening' ? '#f4f7f9' : '#fff',
-      stroke: '#000',
-      'stroke-width': num(width(f)),
-      'data-kind': f.kind,
-      ...(f.id === undefined ? {} : { 'data-id': f.id }),
-    });
-    drawing.append(g);
+    const pts = f.polygon.map(at);
+    drawing.append(
+      svgEl('polygon', {
+        points: pointsOf(pts),
+        fill: f.kind === 'opening' ? OPENING_FILL : '#fff',
+        // Stroked in its own fill so neighbouring faces leave no hairline seam.
+        stroke: f.kind === 'opening' ? OPENING_FILL : '#fff',
+        'stroke-width': num(px(SEAM_MM)),
+        'data-kind': f.kind,
+        ...(f.id === undefined ? {} : { 'data-id': f.id }),
+      }),
+    );
+    // Outline without the joints to faces in the same plane.
+    const d = pts
+      .flatMap((p, i) => {
+        if (!f.outline[i]) return [];
+        const q = pts[(i + 1) % pts.length]!;
+        return [`M${num(p.x)} ${num(p.y)}L${num(q.x)} ${num(q.y)}`];
+      })
+      .join('');
+    drawing.append(
+      svgEl('path', {
+        d: d || 'M0 0',
+        fill: 'none',
+        stroke: d ? '#000' : 'none',
+        'stroke-width': num(width(f)),
+        'stroke-linecap': 'round',
+      }),
+    );
     for (const [a, b] of f.edges) {
       const p = at(a);
       const q = at(b);
