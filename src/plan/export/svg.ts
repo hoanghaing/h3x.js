@@ -1,4 +1,4 @@
-import { H3xDocument, type Id, type PresetResolver } from '../../core';
+import { H3xDocument, type ElevationView, type Id, type PresetResolver } from '../../core';
 import { H3xPlan } from '../H3xPlan';
 import type { StairLabels } from '../stairs';
 import { MAX_SCALE, MIN_SCALE } from '../view';
@@ -23,14 +23,17 @@ export interface TitleLabels {
   designer: string;
   /** Default drawing name for a floor of level `n` (0 = ground). */
   drawing: (level: number) => string;
+  /** Default drawing name of an elevation (`exportElevationSvg`). */
+  elevation: (view: ElevationView) => string;
 }
 
-const DEFAULT_LABELS: TitleLabels = {
+export const DEFAULT_LABELS: TitleLabels = {
   scale: 'Scale',
   date: 'Date',
   sheet: 'Sheet',
   designer: 'Designer',
   drawing: (level) => `Floor plan, level ${level + 1}`,
+  elevation: (view) => ('facing' in view ? `Elevation, ${view.facing}` : 'Elevation'),
 };
 
 export interface ExportOptions {
@@ -66,8 +69,8 @@ export interface ExportResult {
 /** Numbers each export's class prefix, so ids never clash with a live plan or another sheet on the page. */
 let sheetCount = 0;
 
-const px = (mm: number): number => mm / MM_PER_PX;
-const rectPx = (r: RectMm) => ({
+export const px = (mm: number): number => mm / MM_PER_PX;
+export const rectPx = (r: RectMm) => ({
   x: px(r.x),
   y: px(r.y),
   width: px(r.width),
@@ -93,7 +96,7 @@ function fitText(text: string, width: number, fontPx: number): string {
   return text.length <= max ? text : `${text.slice(0, Math.max(0, max - 1)).trimEnd()}…`;
 }
 
-function titleBlock(r: RectMm, rows: Array<[string, string?]>): SVGGElement {
+export function titleBlock(r: RectMm, rows: Array<[string, string?]>): SVGGElement {
   const box = rectPx(r);
   const g = svgEl('g', { 'data-h3x-title': '' });
   const line = { stroke: '#000', 'stroke-width': String(px(0.35)), fill: 'none' };

@@ -186,3 +186,9 @@ export {
 } from './shapes';
 export type { WallCorners } from './walls/joins';
 export type { OBB } from './geometry/obb';
+export { elevation } from './views/elevation';
+export type { Elevation, ElevationLevel, ElevationOptions } from './views/elevation';
+export { viewFrame } from './views/frame';
+export type { ElevationView, Facing, ViewFrame } from './views/frame';
+export type { ElevationKind } from './views/faces';
+export type { ElevationFace } from './views/order';

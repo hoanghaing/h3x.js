@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+Elevations.
+
+- Core: `elevation(project, view, opts?)` computes an elevation from the model (`Elevation`,
+  `ElevationFace`, `ElevationView`, `viewFrame`): compass facings from `meta.north` or a plan
+  line; walls with gable tops, slab edges, columns, roofs, parapets, posts, openings with frame
+  and leaf lines, stairs and items; hidden parts covered by nearer faces; axes, levels, ground.
+- Plan: `exportElevationSvg(doc, opts)` draws an elevation sheet at scale (same sheet as
+  `exportPlanSvg`); `TitleLabels.elevation` names it.
+
 Item catalog.
 
 - Core: built-in item presets (`ITEM_PRESETS`: outlet, switch, basin, ceiling light, dining

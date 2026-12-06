@@ -31,6 +31,8 @@ const FUNCTIONS = [
   'isWarningIssue',
   'floorQuantities',
   'projectQuantities',
+  'elevation',
+  'viewFrame',
   'addItem',
   'moveItem',
   'removeItem',

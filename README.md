@@ -786,6 +786,25 @@ has a terrace with 1.1 m parapets, a stair housing with a metal roof and a glass
 over part of the terrace; the toolbar has a roof tool with preset and mode pickers and a roofs
 visibility toggle.
 
+### Elevations
+
+`elevation(project, view, { presets? })` (core) computes an elevation of the whole model:
+`view` is `{ facing: 'north' | 'south' | 'east' | 'west' }` (the facade facing that way, from
+`meta.north`) or `{ line: [a, b] }` (the building seen from the left of a plan line). It returns
+the visible faces of walls, slabs, columns, roofs, openings (with frame and leaf lines), stairs and
+items in draw order (`ElevationFace`: polygon in metres, x to the right, y up), the axes seen
+end-on, the floor levels (plus the roof top) and the ground line. Faces below the ground floor
+are left out.
+
+`exportElevationSvg(doc, { view, scale, paper, orientation?, title?, titleLabels?, axes?,
+levels? })` (plan) draws it on a sheet like `exportPlanSvg`: line widths by distance, the ground
+line, level marks and axis bubbles, frame and title block. `exportPlanPng` and `printPlan` take
+its result unchanged.
+
+```ts
+const sheet = exportElevationSvg(doc, { view: { facing: 'south' }, scale: 100, paper: 'A3' });
+```
+
 ## Tolerance
 
 All contact, containment and range checks use one tolerance, `GEOM_TOL` = 1e-3 m (1 mm).
